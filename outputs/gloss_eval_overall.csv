@@ -1,0 +1,2 @@
+sentences,exact_match,wer,bleu1,bleu2,bleu4,precision,recall,f1,substitutions,insertions,deletions,split,lexicon_coverage,lexicon_size
+20,1.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,0,0,0,heldout,1.0,51

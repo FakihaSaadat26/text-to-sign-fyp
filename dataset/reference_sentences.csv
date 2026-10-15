@@ -1,0 +1,61 @@
+id,urdu,english,gloss,construction,annotator,verified,split
+s001,تم کتاب پڑھتے ہو,You read a book,YOU BOOK READ,declarative,author-unverified,NO,train
+s002,کل ڈاکٹر آئے گا,The doctor will come tomorrow,TOMORROW DOCTOR COME,future,author-unverified,NO,train
+s003,دروازہ کھولو,Open the door,DOOR OPEN,imperative,author-unverified,NO,heldout
+s004,بچہ سوتا ہے,The child sleeps,CHILD SLEEP,declarative,author-unverified,NO,train
+s005,پنکھا چلاؤ,Turn on the fan,FAN TURN-ON,imperative,author-unverified,NO,train
+s006,پنکھا بند کرو,Turn off the fan,FAN TURN-OFF,imperative,author-unverified,NO,heldout
+s007,بھائی خوش ہے,Brother is happy,BROTHER HAPPY,copula,author-unverified,NO,train
+s008,رات سرد ہے,The night is cold,NIGHT COLD,copula,author-unverified,NO,train
+s009,والد گھر آئے,Father came home,HOME FATHER COME,declarative,author-unverified,NO,heldout
+s010,کمپیوٹر ٹوٹا ہوا ہے,The computer is broken,COMPUTER BROKEN,copula,author-unverified,NO,train
+s011,بچے کھاتے ہیں,The children eat,CHILDREN EAT,declarative,author-unverified,NO,train
+s012,تم پیو,You drink,YOU DRINK,imperative,author-unverified,NO,heldout
+s013,ڈاکٹر دیکھتا ہے,The doctor sees,DOCTOR SEE,declarative,author-unverified,NO,train
+s014,بھائی اداس ہے,Brother is sad,BROTHER SAD,copula,author-unverified,NO,train
+s015,تم جلدی آؤ,Come early,EARLY YOU COME,imperative,author-unverified,NO,heldout
+s016,بچہ روزانہ پڑھتا ہے,The child reads daily,DAILY CHILD READ,declarative,author-unverified,NO,train
+s017,دستک دو,Knock,KNOCK,imperative,author-unverified,NO,train
+s018,کتاب مشکل ہے,The book is difficult,BOOK DIFFICULT,copula,author-unverified,NO,heldout
+s019,والد غصہ ہیں,Father is angry,FATHER ANGRY,copula,author-unverified,NO,train
+s020,تم مسکراؤ,You smile,YOU SMILE,imperative,author-unverified,NO,train
+s021,بادل ہیں,There are clouds,CLOUD,fragment,author-unverified,NO,heldout
+s022,بچے لڑتے ہیں,The children fight,CHILDREN FIGHT,declarative,author-unverified,NO,train
+s023,تم پوچھو,You ask,YOU ASK,imperative,author-unverified,NO,train
+s024,کمپیوٹر چلاؤ,Turn on the computer,COMPUTER TURN-ON,imperative,author-unverified,NO,heldout
+s025,بینک کھلا ہے,The bank is open,BANK OPEN,copula,author-unverified,NO,train
+s026,تم کہو,You say,YOU SAY,imperative,author-unverified,NO,train
+s027,بچہ خوفزدہ ہے,The child is afraid,CHILD AFRAID,copula,author-unverified,NO,heldout
+s028,قینچی دیکھو,Look at the scissors,SCISSORS SEE,imperative,author-unverified,NO,train
+s029,تم چڑھو,You climb,YOU CLIMB,imperative,author-unverified,NO,train
+s030,تم ناکام ہو گے,You will fail,FUTURE YOU FAIL,future,author-unverified,NO,heldout
+s031,تم پاس کرو گے,You will pass,FUTURE YOU PASS,future,author-unverified,NO,train
+s032,والد اجازت دیں گے,Father will allow,FUTURE FATHER ALLOW,future,author-unverified,NO,train
+s033,تم اچھے ہو,You are nice,YOU NICE,copula,author-unverified,NO,heldout
+s034,خزاں آئی,Autumn came,AUTUMN COME,declarative,author-unverified,NO,train
+s035,بچہ پر سکون ہے,The child is calm,CHILD CALM,copula,author-unverified,NO,train
+s036,ڈاکٹر حکم دیتا ہے,The doctor orders,DOCTOR ORDER,declarative,author-unverified,NO,heldout
+s037,تم تعریف کرو,You appreciate,YOU APPRECIATE,imperative,author-unverified,NO,train
+s038,گھر جلدی آؤ,Come home early,EARLY HOME COME,imperative,author-unverified,NO,train
+s039,بھائی سوتا ہے,Brother sleeps,BROTHER SLEEP,declarative,author-unverified,NO,heldout
+s040,تم کتاب دیکھو,Look at the book,YOU BOOK SEE,imperative,author-unverified,NO,train
+s041,بچے خوش ہیں,The children are happy,CHILDREN HAPPY,copula,author-unverified,NO,train
+s042,رات مشکل ہے,The night is difficult,NIGHT DIFFICULT,copula,author-unverified,NO,heldout
+s043,پنکھا ٹوٹا ہوا ہے,The fan is broken,FAN BROKEN,copula,author-unverified,NO,train
+s044,دروازہ بند کرو,Close the door,DOOR TURN-OFF,imperative,author-unverified,NO,train
+s045,تم پڑھو,You read,YOU READ,imperative,author-unverified,NO,heldout
+s046,بچہ دستک دیتا ہے,The child knocks,CHILD KNOCK,declarative,author-unverified,NO,train
+s047,تم روزانہ آتے ہو,You come daily,DAILY YOU COME,declarative,author-unverified,NO,train
+s048,والد بینک آئے,Father came to the bank,BANK FATHER COME,declarative,author-unverified,NO,heldout
+s049,تم مسکراتے ہو,You smile,YOU SMILE,declarative,author-unverified,NO,train
+s050,کتاب کھولو,Open the book,BOOK OPEN,imperative,author-unverified,NO,train
+s051,تم دیکھتے ہو,You see,YOU SEE,declarative,author-unverified,NO,heldout
+s052,بھائی کمپیوٹر پڑھتا ہے,Brother studies computers,BROTHER COMPUTER READ,declarative,author-unverified,NO,train
+s053,تم خوش ہو,You are happy,YOU HAPPY,copula,author-unverified,NO,train
+s054,بچے مسکراتے ہیں,The children smile,CHILDREN SMILE,declarative,author-unverified,NO,heldout
+s055,ڈاکٹر اچھا ہے,The doctor is nice,DOCTOR NICE,copula,author-unverified,NO,train
+s056,تم کل آؤ گے,You will come tomorrow,TOMORROW YOU COME,future,author-unverified,NO,train
+s057,مکمل ہے,It is complete,COMPLETE,fragment,author-unverified,NO,heldout
+s058,کنگھی دیکھو,Look at the comb,COMB SEE,imperative,author-unverified,NO,train
+s059,بچہ کتاب پڑھتا ہے,The child reads a book,CHILD BOOK READ,declarative,author-unverified,NO,train
+s060,تم مستقبل میں ڈاکٹر ہو گے,You will be a doctor in future,FUTURE YOU DOCTOR,future,author-unverified,NO,heldout

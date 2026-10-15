@@ -1,0 +1,17 @@
+
+=== GENERATIVE MODEL EVALUATION (signer-independent) ===
+  glosses                      49
+  train_clips                  533
+  test_clips                   159
+  clips_per_gloss              10.9
+  recon_error_per_joint        0.6904
+  dtw_generated_to_real        7.5682
+  jerk_real                    2.04493
+  jerk_generated               0.59472
+  classifier_acc_train_real    0.9962
+  classifier_acc_heldout_real  0.2956
+  classifier_acc_generated     0.551
+  recognisability_ratio        1.8641
+  chance                       0.0204
+
+wrote outputs/generative_eval.csv

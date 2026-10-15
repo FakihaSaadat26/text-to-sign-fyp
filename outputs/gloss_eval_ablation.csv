@@ -1,0 +1,9 @@
+disabled_rule,delta_exact_match,sentences,exact_match,wer,bleu1,bleu2,bleu4,precision,recall,f1,substitutions,insertions,deletions
+r01_drop_function_words,0.0,20,1.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,0,0,0
+r07_numbers_dates,0.0,20,1.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,0,0,0
+r04_time_fronting,-0.15,20,0.85,0.1163,0.9765,0.8875,0.0,1.0,0.9767,0.9882,4,0,1
+r02_reorder_sov,0.0,20,1.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,0,0,0
+r03_topic_comment,-0.1,20,0.9,0.093,1.0,0.9129,0.0,1.0,1.0,1.0,4,0,0
+r05_question_final,0.0,20,1.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,0,0,0
+r06_negation_postverbal,0.0,20,1.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,0,0,0
+r08_nmm_tags,0.0,20,1.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,0,0,0

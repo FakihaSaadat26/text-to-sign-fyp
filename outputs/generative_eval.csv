@@ -1,0 +1,2 @@
+glosses,train_clips,test_clips,clips_per_gloss,recon_error_per_joint,dtw_generated_to_real,jerk_real,jerk_generated,classifier_acc_train_real,classifier_acc_heldout_real,classifier_acc_generated,recognisability_ratio,chance
+49,533,159,10.9,0.6911,7.4886,2.04493,0.58733,0.9981,0.2642,0.551,2.086,0.0204

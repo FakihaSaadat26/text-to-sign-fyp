@@ -1,0 +1,21 @@
+id,urdu,english,construction,split,gold,pred,correct,fingerspelled_tokens,rules_fired
+s003,دروازہ کھولو,Open the door,imperative,heldout,DOOR OPEN,DOOR OPEN,1,0,
+s006,پنکھا بند کرو,Turn off the fan,imperative,heldout,FAN TURN-OFF,FAN TURN-OFF,1,0,
+s009,والد گھر آئے,Father came home,declarative,heldout,HOME FATHER COME,HOME FATHER COME,1,0,r03_topic_comment
+s012,تم پیو,You drink,imperative,heldout,YOU DRINK,YOU DRINK,1,0,
+s015,تم جلدی آؤ,Come early,imperative,heldout,EARLY YOU COME,EARLY YOU COME,1,0,r04_time_fronting
+s018,کتاب مشکل ہے,The book is difficult,copula,heldout,BOOK DIFFICULT,BOOK DIFFICULT,1,0,
+s021,بادل ہیں,There are clouds,fragment,heldout,CLOUD,CLOUD,1,0,
+s024,کمپیوٹر چلاؤ,Turn on the computer,imperative,heldout,COMPUTER TURN-ON,COMPUTER TURN-ON,1,0,
+s027,بچہ خوفزدہ ہے,The child is afraid,copula,heldout,CHILD AFRAID,CHILD AFRAID,1,0,
+s030,تم ناکام ہو گے,You will fail,future,heldout,FUTURE YOU FAIL,FUTURE YOU FAIL,1,0,r04_time_fronting
+s033,تم اچھے ہو,You are nice,copula,heldout,YOU NICE,YOU NICE,1,0,
+s036,ڈاکٹر حکم دیتا ہے,The doctor orders,declarative,heldout,DOCTOR ORDER,DOCTOR ORDER,1,0,
+s039,بھائی سوتا ہے,Brother sleeps,declarative,heldout,BROTHER SLEEP,BROTHER SLEEP,1,0,
+s042,رات مشکل ہے,The night is difficult,copula,heldout,NIGHT DIFFICULT,NIGHT DIFFICULT,1,0,
+s045,تم پڑھو,You read,imperative,heldout,YOU READ,YOU READ,1,0,
+s048,والد بینک آئے,Father came to the bank,declarative,heldout,BANK FATHER COME,BANK FATHER COME,1,0,r03_topic_comment
+s051,تم دیکھتے ہو,You see,declarative,heldout,YOU SEE,YOU SEE,1,0,
+s054,بچے مسکراتے ہیں,The children smile,declarative,heldout,CHILDREN SMILE,CHILDREN SMILE,1,0,
+s057,مکمل ہے,It is complete,fragment,heldout,COMPLETE,COMPLETE,1,0,
+s060,تم مستقبل میں ڈاکٹر ہو گے,You will be a doctor in future,future,heldout,FUTURE YOU DOCTOR,FUTURE YOU DOCTOR,1,0,r04_time_fronting

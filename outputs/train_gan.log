@@ -1,0 +1,32 @@
+{
+ "sequences": 692,
+ "glosses": 49,
+ "train": 533,
+ "test": 159,
+ "train_signers": [
+  "P1",
+  "P2",
+  "P3",
+  "P4"
+ ],
+ "test_signers": [
+  "P5"
+ ],
+ "clips_per_gloss_train": 10.9
+}
+generator 1.12M  critic 0.48M
+  it     0  W 0.0787  gp 0.3005  adv 0.1131  1s
+  it   250  W 202.4259  gp 13.2651  adv 46.0623  257s
+  it   500  W 139.8423  gp 3.9259  adv 104.3534  512s
+  it   750  W 151.0651  gp 4.7246  adv 127.4354  759s
+  it  1000  W 111.2922  gp 3.3906  adv 112.4134  1007s
+  it  1250  W 121.7456  gp 4.3531  adv 124.5091  1333s
+  it  1500  W 97.8623  gp 2.8428  adv 96.4729  1616s
+  it  1750  W 94.2867  gp 2.9769  adv 100.5067  1877s
+  it  2000  W 101.4754  gp 3.2585  adv 75.6628  2115s
+  it  2250  W 96.6268  gp 2.9446  adv 84.6081  2342s
+  it  2500  W 88.6421  gp 2.6964  adv 90.1942  2563s
+  it  2750  W 91.6436  gp 2.6466  adv 76.7637  2795s
+  it  2999  W 68.8831  gp 2.0533  adv 78.9960  3070s
+
+done in 3070s -> checkpoints/gan.pt
