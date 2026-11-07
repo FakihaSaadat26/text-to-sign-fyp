@@ -45,6 +45,12 @@ def main():
     ap.add_argument("--joints", choices=["all", "refined"], default="refined")
     ap.add_argument("--uniform", action="store_true",
                     help="disable face/elbow weighting (ablation)")
+    ap.add_argument("--accel", action="store_true",
+                    help="v2: critic sees accelerations (anti over-smoothing)")
+    ap.add_argument("--mbstd", action="store_true",
+                    help="v2: minibatch-std critic feature (anti mode collapse)")
+    ap.add_argument("--ms", type=float, default=0.0,
+                    help="v2: mode-seeking regulariser weight (Mao et al. 2019)")
     ap.add_argument("--test-signers", default="P5")
     ap.add_argument("--out", default="checkpoints/gan.pt")
     ap.add_argument("--history", default="outputs/train_history_gan.json")
@@ -71,7 +77,8 @@ def main():
     n_gloss = len(data.glosses)
 
     G = MotionGenerator(n_gloss, args.latent, SEQ_LEN, in_dim)
-    D = Critic(n_gloss, in_dim, anat, hidden=args.critic_hidden, seq_len=SEQ_LEN)
+    D = Critic(n_gloss, in_dim, anat, hidden=args.critic_hidden, seq_len=SEQ_LEN,
+               accel=args.accel, mbstd=args.mbstd)
     G_ema = copy.deepcopy(G).eval()
     for p in G_ema.parameters():
         p.requires_grad_(False)
@@ -103,6 +110,8 @@ def main():
             "rest_pose": data.rest_pose,
             "weighted": not args.uniform,
             "select": "final-ema",
+            "gan_v2": {"accel": args.accel, "mbstd": args.mbstd, "ms": args.ms,
+                       "iters": args.iters},
         }, path)
 
     hist, t0 = [], time.time()
@@ -128,6 +137,17 @@ def main():
         fake = G(z, g, d)
         adv = -D(fake, g, d).mean()
         lossG = adv
+        ms = torch.zeros(())
+        if args.ms > 0:
+            # Mode seeking: pair each sample with a second latent for the same
+            # gloss and duration; penalise a small output/latent distance ratio.
+            z2 = torch.randn_like(z)
+            fake2 = G(z2, g, d)
+            ratio = ((fake - fake2).abs().mean((1, 2))
+                     / (z - z2).abs().mean(1))
+            ms = 1.0 / (ratio + 1e-5)
+            ms = ms.mean()
+            lossG = lossG + args.ms * ms
         optG.zero_grad()
         lossG.backward()
         optG.step()
@@ -139,7 +159,7 @@ def main():
         wdist = (d_real.mean() - d_fake.mean()).item()
         if it % 50 == 0 or it == args.iters - 1:
             hist.append({"iter": it, "wdist": wdist, "gp": gp.item(),
-                         "adv": adv.item()})
+                         "adv": adv.item(), "ms": ms.item()})
         if it % 250 == 0 or it == args.iters - 1:
             print(f"  it {it:>5}  W {wdist:.4f}  gp {gp.item():.4f}  "
                   f"adv {adv.item():.4f}  "

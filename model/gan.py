@@ -29,6 +29,18 @@ Critic design choices:
     body-wrist to hand-wrist offsets, so a hand floating off the end of the
     arm is directly visible (the CVAE matches the same offsets in its loss).
   * No batch norm anywhere: it breaks the per-sample gradient penalty.
+
+GAN v2 additions (opt-in, so the v1 checkpoint stays reproducible). Each one
+targets a failure the v1 comparison measured:
+  * accel=True: the critic also sees frame ACCELERATIONS. v1 motion had a
+    third of real jerk; a critic that only sees position and velocity can be
+    fooled by a damped stroke, one that sees acceleration cannot.
+  * mbstd=True: minibatch standard deviation (Karras et al. 2018). The critic
+    gets, per frame, the across-batch spread of the features, so a batch of
+    near-identical samples is directly visible. This is the standard cure for
+    the partial mode collapse v1 showed (diversity 0.61 of real).
+  * Mode-seeking regulariser in train_gan.py (Mao et al. 2019): the generator
+    is rewarded for mapping distant latents to distant motions.
 """
 import torch
 import torch.nn as nn
@@ -61,10 +73,14 @@ class MotionGenerator(nn.Module):
 
 
 class Critic(nn.Module):
-    def __init__(self, n_gloss, in_dim, anat, hidden=256, seq_len=48):
+    def __init__(self, n_gloss, in_dim, anat, hidden=256, seq_len=48,
+                 accel=False, mbstd=False):
         super().__init__()
         self.anat = anat
+        self.accel, self.mbstd = accel, mbstd
         ch = in_dim * 2 + 2 + 4 + 1      # pos, vel, elbow cos, wrist offsets, duration
+        ch += in_dim if accel else 0
+        ch += 1 if mbstd else 0
         self.net = nn.Sequential(
             nn.Conv1d(ch, hidden, 5, stride=2, padding=2), nn.LeakyReLU(0.2),
             nn.Conv1d(hidden, hidden, 5, stride=2, padding=2), nn.LeakyReLU(0.2),
@@ -85,7 +101,20 @@ class Critic(nn.Module):
         # as the standardised position channels
         off = self.anat.wrist_offsets(x) * 10.0
         dd = d[:, None, None].expand(B, T, 1)
-        h = torch.cat([pos, vel, ang, off, dd], dim=2).transpose(1, 2)
+        feats = [pos, vel, ang, off, dd]
+        if self.accel:
+            acc = torch.cat([torch.zeros_like(x[:, :2]),
+                             x[:, 2:] - 2 * x[:, 1:-1] + x[:, :-2]], 1) * w
+            feats.append(acc)
+        h = torch.cat(feats, dim=2)
+        if self.mbstd:
+            # groups of 4 so the statistic stays per-sample enough for the GP
+            gs = 4 if B % 4 == 0 else 1
+            hg = h.view(gs, B // gs, T, -1) if gs > 1 else h[None]
+            sd = (hg.var(0, unbiased=False) + 1e-8).sqrt().mean(2, keepdim=True)
+            sd = sd.repeat(gs, 1, 1) if gs > 1 else sd.expand(B, T, 1)
+            h = torch.cat([h, sd], dim=2)
+        h = h.transpose(1, 2)
         h = self.fc(self.net(h).flatten(1))
         return self.out(h).squeeze(1) + (self.proj(g) * h).sum(1)
 

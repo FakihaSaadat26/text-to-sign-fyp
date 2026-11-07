@@ -1,4 +1,4 @@
-C:\Users\Administrator\Desktop\psl-generator\model\compare.py:209: DeprecationWarning: The `disp` argument is deprecated and will be removed in SciPy 1.18.0.
+D:\text-to-sign-fyp\model\compare.py:209: DeprecationWarning: The `disp` argument is deprecated and will be removed in SciPy 1.18.0.
   covmean, _ = linalg.sqrtm(s1 @ s2, disp=False)
 
 === cvae_v1  (checkpoints/cvae.pt)
@@ -8,8 +8,6 @@ C:\Users\Administrator\Desktop\psl-generator\model\compare.py:209: DeprecationWa
   dtw torso   0.0401  best-of-5 0.0326
   dtw hands   0.1794  best-of-5 0.1650
   dtw all     0.1442  best-of-5 0.1335
-C:\Users\Administrator\Desktop\psl-generator\model\compare.py:209: DeprecationWarning: The `disp` argument is deprecated and will be removed in SciPy 1.18.0.
-  covmean, _ = linalg.sqrtm(s1 @ s2, disp=False)
   dtw_mpjpe            0.1442
   dtw_ci               [0.141, 0.147]
   dtw_best_of_k        0.1335
@@ -41,7 +39,7 @@ C:\Users\Administrator\Desktop\psl-generator\model\compare.py:209: DeprecationWa
   dtw torso   0.0418  best-of-5 0.0359
   dtw hands   0.1898  best-of-5 0.1790
   dtw all     0.1519  best-of-5 0.1441
-C:\Users\Administrator\Desktop\psl-generator\model\compare.py:209: DeprecationWarning: The `disp` argument is deprecated and will be removed in SciPy 1.18.0.
+D:\text-to-sign-fyp\model\compare.py:209: DeprecationWarning: The `disp` argument is deprecated and will be removed in SciPy 1.18.0.
   covmean, _ = linalg.sqrtm(s1 @ s2, disp=False)
   dtw_mpjpe            0.1519
   dtw_ci               [0.149, 0.155]
@@ -98,26 +96,57 @@ C:\Users\Administrator\Desktop\psl-generator\model\compare.py:209: DeprecationWa
   bone_cv              0.2861
   wrist_attach         0.0719
 
+=== gan_v2  (checkpoints/gan_v2.pt)
+  dtw face    0.0392  best-of-5 0.0376
+  dtw elbows  0.0905  best-of-5 0.0849
+  dtw wrists  0.1154  best-of-5 0.1100
+  dtw torso   0.0553  best-of-5 0.0479
+  dtw hands   0.1683  best-of-5 0.1612
+  dtw all     0.1380  best-of-5 0.1324
+  dtw_mpjpe            0.138
+  dtw_ci               [0.136, 0.140]
+  dtw_best_of_k        0.1324
+  acc_top1             0.7665
+  acc_top1_sd          0.0072
+  acc_top5             0.9627
+  fmd                  806.6982
+  fmd_sd               91.1737
+  tstr_top1            0.2914
+  tstr_top1_sd         0.0232
+  tstr_top5            0.6373
+  apd_ratio            0.7978
+  apd_ratio_face       0.6889
+  apd_ratio_elbows     0.6407
+  apd_ratio_hands      0.8111
+  jerk_ratio           0.7511
+  speed_ratio          0.8527
+  elbow_angle_w1       20.8248
+  elbow_vel_w1         7.9322
+  elbow_rom_ratio      0.9659
+  face_speed_ratio     0.6386
+  bone_cv              0.3855
+  wrist_attach         0.14
+
 === SUMMARY ===
-metric            better     cvae_v1    cvae_v2        gan       real  best
-dtw_mpjpe         low         0.1442     0.1519     0.1422             gan
-dtw_best_of_k     low         0.1335     0.1441     0.1374             cvae_v1
-fmd               low       845.1122   872.0119  1741.8592   990.1115  cvae_v1
-acc_top1          high        0.4759      0.553     0.3073     0.4088  cvae_v2
-acc_top5          high        0.8239     0.8491     0.7052     0.7044  cvae_v2
-tstr_top1         high        0.1929     0.2411     0.1698     0.4088  cvae_v2
-tstr_top5         high        0.5136     0.5409     0.5325     0.7044  cvae_v2
-apd_ratio         one         0.7801     0.7257      0.614        1.0  cvae_v1
-apd_ratio_face    one         0.6101     0.6302     0.4192        1.0  cvae_v2
-apd_ratio_elbows  one         0.5621     0.5952     0.3768        1.0  cvae_v2
-apd_ratio_hands   one         0.7998     0.7411     0.6366        1.0  cvae_v1
-jerk_ratio        one          0.455     0.2295     0.3264        1.0  cvae_v1
-speed_ratio       one         0.6232     0.4526     0.4561        1.0  cvae_v1
-elbow_angle_w1    low        20.8374    24.9398    27.2439        0.0  cvae_v1
-elbow_vel_w1      low         6.7558     9.1909     9.2486        0.0  cvae_v1
-elbow_rom_ratio   one          0.879     0.7955     0.8142        1.0  cvae_v1
-face_speed_ratio  one         0.3639     0.3409      0.287        1.0  cvae_v1
-bone_cv           ref         0.2124     0.2149     0.2861     0.2053  cvae_v1
-wrist_attach      ref         0.1082     0.0845     0.0719     0.0824  cvae_v2
+metric            better     cvae_v1    cvae_v2        gan     gan_v2       real  best
+dtw_mpjpe         low         0.1442     0.1519     0.1422      0.138             gan_v2
+dtw_best_of_k     low         0.1335     0.1441     0.1374     0.1324             gan_v2
+fmd               low       845.1122   872.0119  1741.8592   806.6982   990.1115  gan_v2
+acc_top1          high        0.4759      0.553     0.3073     0.7665     0.4088  gan_v2
+acc_top5          high        0.8239     0.8491     0.7052     0.9627     0.7044  gan_v2
+tstr_top1         high        0.1929     0.2411     0.1698     0.2914     0.4088  gan_v2
+tstr_top5         high        0.5136     0.5409     0.5325     0.6373     0.7044  gan_v2
+apd_ratio         one         0.7801     0.7257      0.614     0.7978        1.0  gan_v2
+apd_ratio_face    one         0.6101     0.6302     0.4192     0.6889        1.0  gan_v2
+apd_ratio_elbows  one         0.5621     0.5952     0.3768     0.6407        1.0  gan_v2
+apd_ratio_hands   one         0.7998     0.7411     0.6366     0.8111        1.0  gan_v2
+jerk_ratio        one          0.455     0.2295     0.3264     0.7511        1.0  gan_v2
+speed_ratio       one         0.6232     0.4526     0.4561     0.8527        1.0  gan_v2
+elbow_angle_w1    low        20.8374    24.9398    27.2439    20.8248        0.0  gan_v2
+elbow_vel_w1      low         6.7558     9.1909     9.2486     7.9322        0.0  cvae_v1
+elbow_rom_ratio   one          0.879     0.7955     0.8142     0.9659        1.0  gan_v2
+face_speed_ratio  one         0.3639     0.3409      0.287     0.6386        1.0  gan_v2
+bone_cv           ref         0.2124     0.2149     0.2861     0.3855     0.2053  cvae_v1
+wrist_attach      ref         0.1082     0.0845     0.0719       0.14     0.0824  cvae_v2
 
 wrote outputs/model_comparison.csv, model_comparison_by_group.csv

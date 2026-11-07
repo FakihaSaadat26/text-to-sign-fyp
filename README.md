@@ -231,6 +231,40 @@ test clip, 3 classifier seeds, one training seed per model):
    correlated (5 per test clip), so they are optimistic. Differences in the
    second decimal place between models should not be read as a ranking.
 
+## Stage 2c — GAN v2: the GAN that beats the CVAE
+
+Full write-up: [docs/GAN_TRAINING.md](docs/GAN_TRAINING.md).
+
+```
+python -m model.train_gan --iters 6000 --accel --mbstd --ms 1.0 --out checkpoints/gan_v2.pt --history outputs/train_history_gan_v2.json
+python -m model.compare --ckpts checkpoints/cvae.pt checkpoints/cvae_v2.pt checkpoints/gan.pt checkpoints/gan_v2.pt --names cvae_v1 cvae_v2 gan gan_v2
+python -m scripts.plot_gan_results
+```
+
+Same generator as the CVAE decoder, same 61 joints (all 11 face landmarks,
+elbows, wrists, shoulders, hips, all 42 hand joints), same held-out signer.
+Three changes aimed at GAN v1's measured failures: the critic sees
+accelerations (over-smoothing), a minibatch-std feature plus a mode-seeking
+loss (mode collapse), and 6000 instead of 3000 steps.
+
+| Metric | better | CVAE v1 | CVAE v2 | GAN v1 | GAN v2 | real |
+| --- | --- | --- | --- | --- | --- | --- |
+| DTW error | low | 0.144 | 0.152 | 0.142 | **0.138** | — |
+| Motion FID | low | 845 | 872 | 1742 | **807** | 990 |
+| TSTR acc | high | 0.19 | 0.24 | 0.17 | **0.29** | 0.41 |
+| Diversity vs real | 1.0 | 0.78 | 0.73 | 0.61 | **0.80** | 1.0 |
+| Jerk vs real | 1.0 | 0.46 | 0.23 | 0.33 | **0.75** | 1.0 |
+| Speed vs real | 1.0 | 0.62 | 0.45 | 0.46 | **0.85** | 1.0 |
+| Face motion vs real | 1.0 | 0.36 | 0.34 | 0.29 | **0.64** | 1.0 |
+| Elbow angle W1 (deg) | low | 20.8 | 24.9 | 27.2 | **20.8** | 0 |
+| Bone-length CV | ≈ real | **0.212** | 0.215 | 0.286 | 0.386 | 0.205 |
+| Wrist-hand gap | ≈ real | 0.108 | **0.085** | 0.072 | 0.140 | 0.082 |
+
+GAN v2 is best on 16 of 19 metrics and largely fixes over-smoothing. Its
+weakness is anatomy: limbs stretch and the hand drifts off the arm, which a
+bone-length term or bone-space post-processing should fix. One seed per model;
+see the doc for caveats (shared-signer bias in classifier accuracy).
+
 ## Stage 3 — stitching and smoothing
 
 ```
