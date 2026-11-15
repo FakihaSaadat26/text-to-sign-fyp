@@ -100,13 +100,36 @@ QUESTION_WORDS = {
     "\u06A9\u0648\u0646\u0633\u0627": "WHICH",  # کونسا
 }
 
-# Time adverbs, which PSL fronts.
-# Only time words with a sign in the 52-sign inventory. آج، اب، صبح، شام have
-# no sign in WLPSL, so they are left to the lexicon, which will fingerspell
-# them. Emitting a TODAY gloss that maps to no pose would break stage 2.
+# Time adverbs, which PSL fronts. Only words with a sign: the extended
+# vocabulary (S53-S112) added TODAY, NOW, MORNING and EVENING. There is still
+# no past-time sign, so کل in a past-tense sentence is dropped by R04 rather
+# than mistranslated as TOMORROW.
 TIME_WORDS = {
     "\u06A9\u0644": "TOMORROW",          # کل
+    "\u0622\u062C": "TODAY",             # آج
+    "\u0627\u0628": "NOW",               # اب
+    "\u0627\u0628\u06BE\u06CC": "NOW",  # ابھی
+    "\u0635\u0628\u062D": "MORNING",     # صبح
+    "\u0634\u0627\u0645": "EVENING",     # شام
 }
+
+# Multiword postpositions that now carry a sign of their own. کے ساتھ was
+# dropped like any postposition until WITH (S83) existed.
+MULTIWORD_GLOSS = {
+    "\u06A9\u06D2 \u0633\u0627\u062A\u06BE": "WITH",   # کے ساتھ
+}
+
+# Two-word lexical items, joined before lookup. Urdu also writes طالبعلم as
+# one word, so the joined form is the one the lexicon stores.
+MULTIWORD_WORDS = {
+    ("\u0637\u0627\u0644\u0628", "\u0639\u0644\u0645"):
+        "\u0637\u0627\u0644\u0628\u0639\u0644\u0645",   # طالب علم
+}
+
+# Past forms of جانا. After a verb they are aspect ("ہو گیا" became, "سو گیا"
+# fell asleep), not motion, and only mark past tense.
+GAYA = {"\u06AF\u06CC\u0627", "\u06AF\u06CC\u06CC",
+        "\u06AF\u06CC\u06D2"}                              # گیا گیی گیے (normalised)
 
 
 @dataclass
@@ -181,10 +204,15 @@ def analyse(tok: str, prev_is_content: bool = False) -> Morph:
 
 
 def collapse_multiword_postpositions(tokens: List[str]) -> List[str]:
-    """Drop the second half of compound postpositions so the first is a single unit."""
+    """Join compound postpositions (with a space) and two-word lexical items
+    (without one), so each is a single token downstream."""
     out, i = [], 0
     while i < len(tokens):
-        if i + 1 < len(tokens) and (tokens[i], tokens[i + 1]) in MULTIWORD_POSTPOSITIONS:
+        pair = tuple(tokens[i:i + 2])
+        if pair in MULTIWORD_WORDS:
+            out.append(MULTIWORD_WORDS[pair])
+            i += 2
+        elif i + 1 < len(tokens) and pair in MULTIWORD_POSTPOSITIONS:
             out.append(tokens[i] + " " + tokens[i + 1])
             i += 2
         else:
@@ -238,3 +266,41 @@ LIGHT_VERB_STEMS = {
 
 def is_light_verb(surface: str, stem: str) -> bool:
     return stem in LIGHT_VERB_STEMS or surface in LIGHT_VERB_STEMS
+
+
+# Glosses that head a compound predicate, so a following light verb is empty.
+# Absorption used to fire after ANY gloss, which was harmless while no light
+# verb had a sign of its own. GIVE (S77) is دینا, the same verb as the light
+# verb in دستک دینا: کتاب دو must keep it (BOOK GIVE), دستک دو must not.
+LIGHT_VERB_HOSTS = {
+    "ALLOW", "APPRECIATE", "FAIL", "KNOCK", "PASS", "TURN-OFF", "ORDER",
+    "TRY", "START", "USE", "REST", "WORK", "HELP", "WAIT", "NEED",
+}
+
+# A light verb with no host: دے/دی/دو mean "give"; the rest (do, be, take)
+# carry no sign and are dropped rather than fingerspelled.
+GIVE_STEMS = {"\u062F\u06D2", "\u062F\u06CC", "\u062F"}      # دے دی د(و)
+
+
+def _normalise_tables():
+    """Fold every table key the way urdu_norm folds input text.
+
+    Input tokens are normalised (e.g. ئ -> ی) before they reach this module,
+    so a key typed with a hamza would never match. Normalise once at import.
+    """
+    from . import urdu_norm as un
+    n = un.normalise
+    for name in ("QUESTION_WORDS", "TIME_WORDS", "MULTIWORD_GLOSS"):
+        tbl = globals()[name]
+        globals()[name] = {n(k): v for k, v in tbl.items()}
+    globals()["MULTIWORD_WORDS"] = {
+        (n(a), n(b)): n(v) for (a, b), v in MULTIWORD_WORDS.items()}
+    for name in ("NEGATORS", "POSTPOSITIONS", "GAYA", "LIGHT_VERB_STEMS",
+                 "GIVE_STEMS", "FUTURE_AUX", "PAST_AUX", "PRESENT_AUX",
+                 "PERF_AUX", "AMBIGUOUS_POSTPOSITION"):
+        globals()[name] = {n(k) for k in globals()[name]}
+    globals()["MULTIWORD_POSTPOSITIONS"] = [
+        (n(a), n(b)) for a, b in MULTIWORD_POSTPOSITIONS]
+
+
+_normalise_tables()

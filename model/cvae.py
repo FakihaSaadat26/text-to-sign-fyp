@@ -52,12 +52,28 @@ class Encoder(nn.Module):
 
 
 class Decoder(nn.Module):
+    """n_style > 0 adds a style embedding shared ACROSS glosses (GAN v4).
+
+    Style is a property of the recording source, not the sign: the 60
+    dictionary-style signs are ~4x slower and ~8x smoother than WLPSL. Each
+    gloss has one style, so the style id is looked up from the gloss
+    (`gloss_style` buffer, saved in the state dict) and callers keep the
+    (z, g, d) signature. The point of a shared embedding is pooling: "smooth"
+    is learned from all 240 dictionary clips, not from 4 per sign.
+    """
+
     def __init__(self, n_gloss, latent=32, emb=32, hidden=256, seq_len=48,
-                 in_dim=IN_DIM):
+                 in_dim=IN_DIM, n_style=0, style_emb=8):
         super().__init__()
         self.seq_len = seq_len
         self.emb = nn.Embedding(n_gloss, emb)
-        self.fc = nn.Linear(latent + emb + 1, hidden * (seq_len // 8))
+        self.n_style = n_style
+        if n_style:
+            self.style = nn.Embedding(n_style, style_emb)
+            self.register_buffer("gloss_style",
+                                 torch.zeros(n_gloss, dtype=torch.long))
+        self.fc = nn.Linear(latent + emb + 1 + (style_emb if n_style else 0),
+                            hidden * (seq_len // 8))
         self.hidden = hidden
         self.net = nn.Sequential(
             nn.ConvTranspose1d(hidden, hidden, 4, stride=2, padding=1),
@@ -70,7 +86,10 @@ class Decoder(nn.Module):
         )
 
     def forward(self, z, g, d):
-        h = torch.cat([z, self.emb(g), d[:, None]], dim=1)
+        parts = [z, self.emb(g), d[:, None]]
+        if self.n_style:
+            parts.append(self.style(self.gloss_style[g]))
+        h = torch.cat(parts, dim=1)
         h = self.fc(h).view(-1, self.hidden, self.seq_len // 8)
         return self.net(h).transpose(1, 2)
 

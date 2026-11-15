@@ -108,11 +108,41 @@ def confidence_channel(seq, valid):
     return conf
 
 
+def convert_one(src, out, name):
+    """Convert one sequence folder. Returns (name, manifest entry, error)."""
+    try:
+        raw, valid = load_sequence(os.path.join(src, name))
+        filled = interpolate_missing(raw, valid)
+        norm, scale = normalise(filled)
+        conf = confidence_channel(raw, valid)
+        np.save(os.path.join(out, name + ".npy"), norm)
+        np.save(os.path.join(out, name + ".conf.npy"), conf)
+        person, sign, video = name.split("_")
+        return name, {
+            "person": person, "sign_id": sign, "video": video,
+            "frames": int(norm.shape[0]),
+            "joints": int(norm.shape[1]),
+            "shoulder_scale": round(scale, 5),
+            "left_hand_missing_frac": round(1 - float(valid[:, 0].mean()), 4),
+            "right_hand_missing_frac": round(1 - float(valid[:, 1].mean()), 4),
+            "pose_file": os.path.join(out, name + ".npy"),
+        }, None
+    except Exception as e:                          # noqa: BLE001
+        return name, None, str(e)
+
+
+def _convert_star(a):
+    return convert_one(*a)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", required=True)
     ap.add_argument("--out", default="data/pose")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--workers", type=int, default=1,
+                    help="parallel processes; parsing ~150k JSON files is "
+                         "I/O and parse bound, so this scales well")
     args = ap.parse_args()
 
     os.makedirs(args.out, exist_ok=True)
@@ -122,33 +152,31 @@ def main():
         seqs = seqs[: args.limit]
 
     manifest, failures = {}, []
-    for k, name in enumerate(seqs):
-        try:
-            raw, valid = load_sequence(os.path.join(args.src, name))
-            filled = interpolate_missing(raw, valid)
-            norm, scale = normalise(filled)
-            conf = confidence_channel(raw, valid)
-            np.save(os.path.join(args.out, name + ".npy"), norm)
-            np.save(os.path.join(args.out, name + ".conf.npy"), conf)
-            person, sign, video = name.split("_")
-            manifest[name] = {
-                "person": person, "sign_id": sign, "video": video,
-                "frames": int(norm.shape[0]),
-                "joints": int(norm.shape[1]),
-                "shoulder_scale": round(scale, 5),
-                "left_hand_missing_frac": round(1 - float(valid[:, 0].mean()), 4),
-                "right_hand_missing_frac": round(1 - float(valid[:, 1].mean()), 4),
-                "pose_file": os.path.join(args.out, name + ".npy"),
-            }
-        except Exception as e:                      # noqa: BLE001
-            failures.append({"sequence": name, "error": str(e)})
-        if (k + 1) % 200 == 0:
-            print(f"  {k + 1}/{len(seqs)}", file=sys.stderr)
+    jobs = [(args.src, args.out, n) for n in seqs]
+    if args.workers > 1:
+        from multiprocessing import Pool
+        with Pool(args.workers) as pool:
+            results = pool.imap(_convert_star, jobs, chunksize=4)
+            results = list(_progress(results, len(jobs)))
+    else:
+        results = list(_progress(map(_convert_star, jobs), len(jobs)))
+    for name, entry, err in results:
+        if err is None:
+            manifest[name] = entry
+        else:
+            failures.append({"sequence": name, "error": err})
 
     with open(os.path.join(args.out, "manifest.json"), "w") as f:
         json.dump({"sequences": manifest, "failures": failures}, f, indent=1)
     print(f"converted {len(manifest)} sequences, {len(failures)} failures")
     print(f"manifest -> {os.path.join(args.out, 'manifest.json')}")
+
+
+def _progress(it, total):
+    for k, r in enumerate(it):
+        if (k + 1) % 200 == 0 or k + 1 == total:
+            print(f"  {k + 1}/{total}", file=sys.stderr, flush=True)
+        yield r
 
 
 if __name__ == "__main__":

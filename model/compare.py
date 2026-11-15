@@ -95,7 +95,8 @@ def load_model(path):
     in_dim = ck.get("in_dim", 225)
     kind = ck.get("kind", "cvae")
     if kind == "gan":
-        m = GANGenerator(len(ck["glosses"]), ck["latent"], ck["seq_len"], in_dim)
+        m = GANGenerator(len(ck["glosses"]), ck["latent"], ck["seq_len"], in_dim,
+                         n_style=ck.get("n_style", 0))
     else:
         m = MotionCVAE(len(ck["glosses"]), ck["latent"], ck["seq_len"], in_dim)
     m.load_state_dict(ck["state_dict"])
@@ -206,7 +207,10 @@ def clf_eval(net, X, y):
 def frechet(a, b):
     mu1, mu2 = a.mean(0), b.mean(0)
     s1, s2 = np.cov(a, rowvar=False), np.cov(b, rowvar=False)
-    covmean, _ = linalg.sqrtm(s1 @ s2, disp=False)
+    try:
+        covmean, _ = linalg.sqrtm(s1 @ s2, disp=False)
+    except TypeError:                    # scipy >= 1.18 dropped `disp`
+        covmean = linalg.sqrtm(s1 @ s2)
     covmean = covmean.real
     return float(((mu1 - mu2) ** 2).sum() + np.trace(s1 + s2 - 2 * covmean))
 

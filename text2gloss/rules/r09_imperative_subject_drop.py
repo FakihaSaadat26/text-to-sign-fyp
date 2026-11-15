@@ -6,9 +6,14 @@ PSL does not sign it: the addressee is identified by eye gaze and by directing
 the sign toward the person, which is spatial rather than lexical. Keeping YOU
 would produce a redundant sign that a signer would not make.
 
-Detected heuristically: no question, no explicit first- or third-person subject,
-and the sentence has a verb. Heuristic rather than parsed, which is a limitation
-worth stating in the report.
+Detected heuristically by translate(): the last verb has an imperative
+ending (-و, -یں, -یے or the bare stem) and there is no tense auxiliary and no
+question. The earlier check (any sentence with YOU and a verb) also fired on
+declaratives such as تم کتاب پڑھتے ہو and deleted their subject. Heuristic
+rather than parsed, which is a limitation worth stating in the report.
+
+OFF by default (translate.OPTIONAL_RULES): with no spatial indexing, dropping
+YOU loses information the avatar cannot recover.
 """
 from .base import Rule
 
@@ -18,9 +23,7 @@ class ImperativeSubjectDrop(Rule):
     description = "Remove the YOU pronoun in imperative clauses"
 
     def apply(self, tokens, ctx):
-        if ctx.is_wh_question or ctx.is_yn_question or ctx.had_question_mark:
-            return tokens
-        if not any(t.pos == "VERB" for t in tokens):
+        if not ctx.is_imperative:
             return tokens
         gids = [t.gloss_id for t in tokens]
         if "I" in gids or "HE-SHE" in gids or "WE" in gids:

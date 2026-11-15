@@ -1,21 +1,61 @@
 id,urdu,english,construction,split,gold,pred,correct,fingerspelled_tokens,rules_fired
+s001,تم کتاب پڑھتے ہو,You read a book,declarative,train,YOU BOOK READ,YOU BOOK READ,1,0,
+s002,کل ڈاکٹر آئے گا,The doctor will come tomorrow,future,train,TOMORROW DOCTOR COME,TOMORROW DOCTOR COME,1,0,
 s003,دروازہ کھولو,Open the door,imperative,heldout,DOOR OPEN,DOOR OPEN,1,0,
+s004,بچہ سوتا ہے,The child sleeps,declarative,train,CHILD SLEEP,CHILD SLEEP,1,0,
+s005,پنکھا چلاؤ,Turn on the fan,imperative,train,FAN TURN-ON,FAN TURN-ON,1,0,
 s006,پنکھا بند کرو,Turn off the fan,imperative,heldout,FAN TURN-OFF,FAN TURN-OFF,1,0,
+s007,بھائی خوش ہے,Brother is happy,copula,train,BROTHER HAPPY,BROTHER HAPPY,1,0,
+s008,رات سرد ہے,The night is cold,copula,train,NIGHT COLD,NIGHT COLD,1,0,
 s009,والد گھر آئے,Father came home,declarative,heldout,HOME FATHER COME,HOME FATHER COME,1,0,r03_topic_comment
+s010,کمپیوٹر ٹوٹا ہوا ہے,The computer is broken,copula,train,COMPUTER BROKEN,COMPUTER BROKEN,1,0,
+s011,بچے کھاتے ہیں,The children eat,declarative,train,CHILDREN EAT,CHILDREN EAT,1,0,
 s012,تم پیو,You drink,imperative,heldout,YOU DRINK,YOU DRINK,1,0,
+s013,ڈاکٹر دیکھتا ہے,The doctor sees,declarative,train,DOCTOR SEE,DOCTOR SEE,1,0,
+s014,بھائی اداس ہے,Brother is sad,copula,train,BROTHER SAD,BROTHER SAD,1,0,
 s015,تم جلدی آؤ,Come early,imperative,heldout,EARLY YOU COME,EARLY YOU COME,1,0,r04_time_fronting
+s016,بچہ روزانہ پڑھتا ہے,The child reads daily,declarative,train,DAILY CHILD READ,DAILY CHILD READ,1,0,r04_time_fronting
+s017,دستک دو,Knock,imperative,train,KNOCK,KNOCK,1,0,
 s018,کتاب مشکل ہے,The book is difficult,copula,heldout,BOOK DIFFICULT,BOOK DIFFICULT,1,0,
+s019,والد غصہ ہیں,Father is angry,copula,train,FATHER ANGRY,FATHER ANGRY,1,0,
+s020,تم مسکراؤ,You smile,imperative,train,YOU SMILE,YOU SMILE,1,0,
 s021,بادل ہیں,There are clouds,fragment,heldout,CLOUD,CLOUD,1,0,
+s022,بچے لڑتے ہیں,The children fight,declarative,train,CHILDREN FIGHT,CHILDREN FIGHT,1,0,
+s023,تم پوچھو,You ask,imperative,train,YOU ASK,YOU ASK,1,0,
 s024,کمپیوٹر چلاؤ,Turn on the computer,imperative,heldout,COMPUTER TURN-ON,COMPUTER TURN-ON,1,0,
+s025,بینک کھلا ہے,The bank is open,copula,train,BANK OPEN,BANK OPEN,1,0,
+s026,تم کہو,You say,imperative,train,YOU SAY,YOU SAY,1,0,
 s027,بچہ خوفزدہ ہے,The child is afraid,copula,heldout,CHILD AFRAID,CHILD AFRAID,1,0,
+s028,قینچی دیکھو,Look at the scissors,imperative,train,SCISSORS SEE,SCISSORS SEE,1,0,
+s029,تم چڑھو,You climb,imperative,train,YOU CLIMB,YOU CLIMB,1,0,
 s030,تم ناکام ہو گے,You will fail,future,heldout,FUTURE YOU FAIL,FUTURE YOU FAIL,1,0,r04_time_fronting
+s031,تم پاس کرو گے,You will pass,future,train,FUTURE YOU PASS,FUTURE YOU PASS,1,0,r04_time_fronting
+s032,والد اجازت دیں گے,Father will allow,future,train,FUTURE FATHER ALLOW,FUTURE FATHER ALLOW,1,0,r04_time_fronting
 s033,تم اچھے ہو,You are nice,copula,heldout,YOU NICE,YOU NICE,1,0,
+s034,خزاں آئی,Autumn came,declarative,train,AUTUMN COME,AUTUMN COME,1,0,
+s035,بچہ پر سکون ہے,The child is calm,copula,train,CHILD CALM,CHILD CALM,1,0,
 s036,ڈاکٹر حکم دیتا ہے,The doctor orders,declarative,heldout,DOCTOR ORDER,DOCTOR ORDER,1,0,
+s037,تم تعریف کرو,You appreciate,imperative,train,YOU APPRECIATE,YOU APPRECIATE,1,0,
+s038,گھر جلدی آؤ,Come home early,imperative,train,EARLY HOME COME,EARLY HOME COME,1,0,r04_time_fronting
 s039,بھائی سوتا ہے,Brother sleeps,declarative,heldout,BROTHER SLEEP,BROTHER SLEEP,1,0,
+s040,تم کتاب دیکھو,Look at the book,imperative,train,YOU BOOK SEE,YOU BOOK SEE,1,0,
+s041,بچے خوش ہیں,The children are happy,copula,train,CHILDREN HAPPY,CHILDREN HAPPY,1,0,
 s042,رات مشکل ہے,The night is difficult,copula,heldout,NIGHT DIFFICULT,NIGHT DIFFICULT,1,0,
+s043,پنکھا ٹوٹا ہوا ہے,The fan is broken,copula,train,FAN BROKEN,FAN BROKEN,1,0,
+s044,دروازہ بند کرو,Close the door,imperative,train,DOOR TURN-OFF,DOOR TURN-OFF,1,0,
 s045,تم پڑھو,You read,imperative,heldout,YOU READ,YOU READ,1,0,
+s046,بچہ دستک دیتا ہے,The child knocks,declarative,train,CHILD KNOCK,CHILD KNOCK,1,0,
+s047,تم روزانہ آتے ہو,You come daily,declarative,train,DAILY YOU COME,DAILY YOU COME,1,0,r04_time_fronting
 s048,والد بینک آئے,Father came to the bank,declarative,heldout,BANK FATHER COME,BANK FATHER COME,1,0,r03_topic_comment
+s049,تم مسکراتے ہو,You smile,declarative,train,YOU SMILE,YOU SMILE,1,0,
+s050,کتاب کھولو,Open the book,imperative,train,BOOK OPEN,BOOK OPEN,1,0,
 s051,تم دیکھتے ہو,You see,declarative,heldout,YOU SEE,YOU SEE,1,0,
+s052,بھائی کمپیوٹر پڑھتا ہے,Brother studies computers,declarative,train,BROTHER COMPUTER READ,BROTHER COMPUTER READ,1,0,
+s053,تم خوش ہو,You are happy,copula,train,YOU HAPPY,YOU HAPPY,1,0,
 s054,بچے مسکراتے ہیں,The children smile,declarative,heldout,CHILDREN SMILE,CHILDREN SMILE,1,0,
+s055,ڈاکٹر اچھا ہے,The doctor is nice,copula,train,DOCTOR NICE,DOCTOR NICE,1,0,
+s056,تم کل آؤ گے,You will come tomorrow,future,train,TOMORROW YOU COME,TOMORROW YOU COME,1,0,r04_time_fronting
 s057,مکمل ہے,It is complete,fragment,heldout,COMPLETE,COMPLETE,1,0,
+s058,کنگھی دیکھو,Look at the comb,imperative,train,COMB SEE,COMB SEE,1,0,
+s059,بچہ کتاب پڑھتا ہے,The child reads a book,declarative,train,CHILD BOOK READ,CHILD BOOK READ,1,0,
 s060,تم مستقبل میں ڈاکٹر ہو گے,You will be a doctor in future,future,heldout,FUTURE YOU DOCTOR,FUTURE YOU DOCTOR,1,0,r04_time_fronting

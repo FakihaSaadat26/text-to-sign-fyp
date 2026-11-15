@@ -31,7 +31,7 @@ import torch.nn.functional as F
 class Anatomy:
     """Holds the constants needed to compute physical quantities in-graph."""
 
-    def __init__(self, mean, std, weights, triplets, attach=()):
+    def __init__(self, mean, std, weights, triplets, attach=(), bones=()):
         """weights: (J, 3) per-coordinate weights from joints.coord_weights."""
         J = len(weights)
         self.J = J
@@ -43,6 +43,7 @@ class Anatomy:
         self.coord_w = torch.as_tensor(w)                      # (J*3,)
         self.triplets = triplets
         self.attach = attach
+        self.bones = list(bones)            # (child, parent) local indices
 
     def physical(self, x):
         """(B, T, J*3) normalised -> (B, T, J, 3) shoulder-width units."""
@@ -78,6 +79,19 @@ class Anatomy:
     def wrist_offsets(self, x):
         p = self.physical(x)[..., :2]
         return torch.cat([p[:, :, w] - p[:, :, h] for w, h in self.attach], -1)
+
+    def bone_cv(self, x):
+        """Per-clip, per-bone coefficient of variation of image-plane bone
+        length over time, (B, n_bones). Same quantity as compare.bone_cv.
+
+        Used by GAN v4 as a MATCHING target (generated CV vs real CV), not a
+        penalty toward zero: see the module docstring on foreshortening.
+        """
+        p = self.physical(x)[..., :2]
+        c = [b[0] for b in self.bones]
+        q = [b[1] for b in self.bones]
+        L = (p[:, :, c] - p[:, :, q]).norm(dim=-1)              # (B, T, nb)
+        return L.std(1) / (L.mean(1) + 1e-6)
 
     def to(self, dev):
         self.mean, self.std = self.mean.to(dev), self.std.to(dev)

@@ -46,6 +46,9 @@ class Context:
     is_wh_question: bool = False
     is_yn_question: bool = False
     needs_face_channel: bool = False
+    # Set by translate(): a verb is present, no tense auxiliary was seen, and
+    # the last verb carries an imperative ending (-و, -یں, -یے) or none.
+    is_imperative: bool = False
     fired: List[str] = field(default_factory=list)
 
 

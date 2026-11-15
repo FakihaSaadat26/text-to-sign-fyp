@@ -109,6 +109,15 @@ def arm_triplets(joints):
     return [(pos[11], pos[13], pos[15]), (pos[12], pos[14], pos[16])]
 
 
+def bone_pairs(joints):
+    """(child, parent) local indices of every skeleton bone inside the subset,
+    the same bones compare.bone_cv scores."""
+    from pose.skeleton import PARENTS
+    pos = {j: i for i, j in enumerate(joints)}
+    return [(pos[j], pos[PARENTS[j]]) for j in joints
+            if PARENTS[j] >= 0 and PARENTS[j] in pos]
+
+
 def attach_pairs(joints):
     """(body wrist, hand-model wrist) local indices, left and right.
 

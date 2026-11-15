@@ -16,6 +16,12 @@ WLPSL (Naz, Salman, Ayub et al., *Computer Vision and Image Understanding* 260).
 labels come from Table 2 of that paper. Cite it, and check its licence before
 publishing anything built on it.
 
+**Extended vocabulary (S53–S112).** 60 further signs, five takes each under
+pseudo-signer P99: four AI-generated takes for training and one real
+dictionary recording for testing. Labels in `dataset/sign_labels_ai.csv`,
+per-take source and split in `dataset/ai_takes_provenance.csv`. Together with
+the 49 usable WLPSL signs this gives **109 glosses**. See stage 2d.
+
 ## Read this before quoting any number
 
 The evaluation results in `outputs/` are **development metrics, not research
@@ -78,10 +84,10 @@ Nine rules, each an independent testable class:
 | r03 | Fronts a place noun as topic |
 | r04 | Fronts time reference, converts tense into a time sign |
 | r05 | Moves wh-words to the end |
-| r06 | Moves negation after the verb |
+| r06 | Signs NO after the predicate (dropped it before the extended vocabulary) |
 | r07 | Expands numerals into NUM glosses |
 | r08 | Attaches brow and headshake non-manual markers |
-| r09 | Drops the addressee pronoun in imperatives — **retired**, see below |
+| r09 | Drops the addressee pronoun in imperatives — **off by default**, see below |
 
 Because rules are separable, `run_gloss_eval.py` produces an ablation table by
 disabling each in turn. That table is the evidence that each rule earns its
@@ -265,6 +271,134 @@ weakness is anatomy: limbs stretch and the hand drifts off the arm, which a
 bone-length term or bone-space post-processing should fix. One seed per model;
 see the doc for caveats (shared-signer bias in classifier accuracy).
 
+## Stage 2d — GAN v3: the full 109-sign vocabulary
+
+Full metrics and their reading: [EVALUATION.md](EVALUATION.md).
+
+```
+python -m pose.convert_psl_pose --src ../PSL_Pose --out data/pose --workers 8
+python -m model.train_gan --iters 6000 --accel --mbstd --ms 1.0 \
+    --labels dataset/sign_labels.csv dataset/sign_labels_ai.csv \
+    --provenance dataset/ai_takes_provenance.csv \
+    --out checkpoints/gan_v3.pt --history outputs/train_history_gan_v3.json
+python -m model.evaluate_vocab --ckpt checkpoints/gan_v3.pt
+```
+
+**The extended vocabulary.** `PSL_Pose` now also holds 60 new signs, S53–S112
+(`dataset/sign_labels_ai.csv`): pronouns (I, WE, HE-SHE), question words (WHAT,
+WHEN, WHO, HOW), NO, time words (TODAY, NOW, MORNING, EVENING), family, places,
+food and common verbs. They fill most of the gaps listed under "What the
+52-sign inventory cannot express" below. All are under one pseudo-signer, P99,
+five takes each: **V1–V4 are AI-generated, V5 is a real dictionary recording**
+(`dataset/ai_takes_provenance.csv`).
+
+**Split.** WLPSL as before (P1–P4 train, P5 held out). New signs train on
+their four AI takes and are tested on their one real take. GAN v3 is the GAN
+v2 recipe unchanged, trained on all 109 glosses at once: 773 training clips
+(533 recorded, 240 AI), 219 test clips (159 P5, 60 real dictionary takes).
+
+**Data problems found and fixed on the way in** (`model/data.py`):
+
+1. **Hands are mostly undetected in the new clips** — the better hand is
+   missing in ~74% of frames (median), in the AI takes and the real
+   recordings alike. At rest the hands sit below the camera frame. The WLPSL
+   filter (both hands present in ≥60% of frames) rejected all 300 new clips,
+   so they get their own rule: the better-tracked hand present in ≥5% of
+   frames. All 300 pass.
+2. **Undetected hands floated off the arm.** Interpolation froze a missing
+   hand at its nearest detected pose while the arm moved on. Undetected hand
+   frames are now moved onto the body-model wrist, keeping their shape. This
+   applies to WLPSL clips too, so stage 2d WLPSL numbers are not strictly
+   comparable with the 2b/2c tables above.
+3. **NOW (S92) is the weakest sign**: the hand is visible in only ~5% of
+   frames in all four AI takes. It is trained, and flagged in the evaluation.
+
+**Read the new-sign numbers carefully.** The generator learns those signs
+from AI-generated motion only; the one real take per sign is the only check
+against real signing, so per-sign results for them rest on one example.
+
+**Results** (`outputs/eval_vocab/`; chance = 0.009 with 109 classes; 5
+samples per test clip, 3 classifier seeds, one training seed):
+
+| Metric | better | WLPSL: GAN v3 | WLPSL: real | New: GAN v3 | New: real |
+| --- | --- | --- | --- | --- | --- |
+| TSTR top-1 | high | **0.30** | 0.41 | 0.84 | 0.97 |
+| Recognition top-1 | high | 0.70 | 0.41 | 0.91 | 0.97 |
+| DTW error, all joints | low | 0.131 | — | 0.083 | — |
+| Diversity vs real | 1.0 | 0.83 | 1.0 | 1.35 | 1.0 |
+| Speed vs real | 1.0 | 0.69 | 1.0 | 1.93 | 1.0 |
+| Jerk vs real | 1.0 | 0.57 | 1.0 | 2.81 | 1.0 |
+| Elbow angle W1 (deg) | low | 18.9 | 0 | 5.3 | 0 |
+| Bone-length CV | ≈ real | 0.353 | 0.193 | 0.368 | 0.197 |
+| Wrist-hand gap | ≈ real | 0.064 | 0.038 | 0.055 | 0.031 |
+
+**Reading it honestly.**
+
+1. **Adding 60 signs did not cost the original ones.** On the 37 testable
+   WLPSL signs, TSTR is 0.30 against a 0.41 ceiling: GAN v2 managed 0.29 on
+   a 49-way task, GAN v3 matches it on a 109-way task. Not a controlled
+   comparison (no v2 checkpoint here; the loader changed). EVALUATION.md §7.
+2. **The new-sign test is not independent.** AI takes sit 3× closer to their
+   real V5 recording (DTW 0.046) than one real signer sits to another
+   (0.138). They were almost certainly generated from V5 itself. Read 0.84 /
+   0.91 as "reproduces the reference recording", an upper bound, until real
+   signers record these signs. EVALUATION.md §4.
+3. **Two motion styles, one generator.** The dictionary-style clips move ~4×
+   slower and ~8× smoother than WLPSL. GAN v3 is too calm on WLPSL (speed
+   0.69) and too lively on the new signs (1.93). Style conditioning or
+   One-Euro smoothing of new-sign output is the next fix. EVALUATION.md §5.
+4. Recognition above real (0.70 vs 0.41) is shared-signer bias, as in 2b.
+   Never quote it without TSTR beside it.
+5. Weakest signs: FUTURE (0.00) and DRINK (0.10) in WLPSL; MORNING (0.33) in
+   the new set. NOW is recognised despite its sparse hand data.
+
+## Stage 2e — GAN v4: style embedding and limb-length matching
+
+Full comparison: [EVALUATION.md §9](EVALUATION.md#9-gan-v4-versus-gan-v3).
+**v4 is the recommended checkpoint.**
+
+```
+python -m model.train_gan --iters 6000 --accel --mbstd --ms 1.0 --style --bone 3.0 \
+    --labels dataset/sign_labels.csv dataset/sign_labels_ai.csv \
+    --provenance dataset/ai_takes_provenance.csv \
+    --out checkpoints/gan_v4.pt --history outputs/train_history_gan_v4.json
+python -m model.evaluate_vocab --ckpt checkpoints/gan_v4.pt --out outputs/eval_vocab_v4
+python -m scripts.compare_vocab_runs --runs outputs/eval_vocab outputs/eval_vocab_v4 --names gan_v3 gan_v4
+python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative --ckpt checkpoints/gan_v4.pt
+```
+
+GAN v3 plus two opt-in changes, aimed at the two weaknesses its evaluation
+measured:
+
+- **`--style`**: a recording-style embedding (WLPSL vs dictionary) shared
+  across glosses, in the generator and as a critic projection.
+- **`--bone W`**: the generator matches the real clips' bone-length
+  variation. The target is real variation, not zero, because of
+  foreshortening (the reason a constant-length penalty was rejected earlier).
+
+| Metric | Subset | v3 | v4 | Real |
+| --- | --- | --- | --- | --- |
+| Bone-length CV | WLPSL | 0.353 | **0.258** | 0.193 |
+| Bone-length CV | new | 0.368 | **0.242** | 0.197 |
+| Speed vs real | new | 1.93 | **1.42** | 1.0 |
+| Jerk vs real | new | 2.81 | **1.67** | 1.0 |
+| Speed vs real | WLPSL | 0.69 | 0.73 | 1.0 |
+| TSTR top-1 | WLPSL | 0.296 | 0.300 | 0.41 |
+| DTW error | new | 0.083 | **0.077** | — |
+
+1. **Limb stretching cut by 60–74%** (excess over real) on both subsets,
+   with recognition unchanged.
+2. **New signs much calmer** and closer to their real recordings, but still
+   ~1.4× too fast.
+3. **WLPSL signs are still too calm (0.73).** Not fixed.
+4. One training seed per model. The 28-of-40 metric win count includes
+   many third-decimal differences, so quote the table, not the count.
+
+**CPU training stalls.** The v4 run slowed ~25× three times, for up to an hour
+each, while still using ~5 cores. This is probably threads spin-waiting
+(unconfirmed). For long CPU runs, try `OMP_WAIT_POLICY=PASSIVE` and
+`--threads 4`, and stay on mains power.
+
 ## Stage 3 — stitching and smoothing
 
 ```
@@ -317,6 +451,66 @@ signs themselves. That partly reflects real clips carrying tracking noise that
 synthetic transitions do not, so the metric is confounded. Do not report it as
 evidence of quality without that caveat.
 
+## Stage 4 — 3D avatar (steps 1–2: motion export and mannequin viewer)
+
+```
+python -m scripts.export_motion --demo                    # 10 demo sentences -> outputs/avatar/motion.json
+python -m scripts.export_motion --text "میں دودھ نہیں پیتا" --out outputs/avatar/mine.json
+python -m scripts.build_avatar                            # -> outputs/avatar/psl_avatar.html
+```
+
+Open `outputs/avatar/psl_avatar.html` by double-clicking it. It is one
+self-contained file with three.js (r128, MIT, vendored in `avatar/vendor/`)
+and the motion inlined, so it needs no server and no internet: safe for a
+defence room. "Load motion…" (or drag and drop) plays any other exported JSON.
+URL options open a fixed moment, e.g. `psl_avatar.html#s=3&cam=three&f=190`
+(sentence, camera `front|three|side`, frame).
+
+**What it shows.** A 3D mannequin driven directly by the 75 keypoints:
+- head oriented from nose and ears, with the eye and mouth points visible
+- torso spanning shoulders and hips
+- jointed arms
+- both hands with all 21 joints (left and right colour-coded, toggleable)
+
+Alongside it: the Urdu sentence, the English, the gloss strip with the current
+sign highlighted, and the non-manual markers (brow, headshake) as text. Controls:
+play/pause, speed 0.25–1.5×, scrubber, frame stepping (arrow keys), camera
+presets, and drag to orbit.
+
+**Depth recovery** (`scripts/export_motion.py`, tested in
+`tests/test_export_motion.py`). Body depth in the data is noise, so 3D is
+rebuilt from geometry:
+1. **Arm lengths** are fixed at their real-data values (upper 0.885, forearm
+   0.855 shoulder widths, 98th percentile of real projected length). A
+   segment whose 2D projection is shorter is placed at depth
+   `sqrt(L² − d²)` toward the camera.
+2. **Stretched segments** (2D longer than the real length, i.e. leftover GAN
+   stretching) are shortened back, and the hand moves with them: 36–60 frames
+   per demo sentence.
+3. **A rest prior** keeps an arm in the body plane while its wrist is at hip
+   height. From one view, a hanging arm and a forward-reaching arm can
+   project identically.
+4. **Face** points get fixed anatomical depths. **Hands** keep their own
+   (usable) depth.
+
+Arm segments have constant 3D length by construction.
+
+**Limitations, in order of how much they matter:**
+- **It is a mannequin, not a character.** Bones are placed from positions,
+  not driven by a rig, so there is no skin deformation. A rigged VRM
+  character is step 6.
+- **Fingers are only as good as the hand data.** Many new signs have sparse
+  hand detection (EVALUATION.md §5), and a never-detected hand collapses to
+  a point and is hidden.
+- **Non-manual markers are captions only.** The face points move, but brow
+  raise and headshake are not animated.
+- **Depth is a heuristic.** The forward-or-backward ambiguity is resolved by
+  assuming signing happens in front of the body, which is usually true.
+- **The neck looks long**, because MediaPipe's face points sit high above the
+  shoulders. Kept as data, not hidden.
+- **No live text box yet.** Translation runs in Python, so sentences are
+  exported ahead of time. A small local server is step 5, as is saving video.
+
 ## What the 52-sign inventory cannot express
 
 This is the most important constraint on the whole project, and it is a property
@@ -333,9 +527,70 @@ of the sign set, not of the software:
 Three further signs have no usable clip at all because of missing hand data, so
 the working lexicon is **49 glosses, not 52**: BABY (S7), BANK (S8), CHILDREN (S14).
 
-r09 was retired for this inventory. YOU is the only pronoun sign, and with no
-spatial indexing implemented, dropping the addressee loses information that
-cannot be recovered. It remains in the repo and is reported as an ablation.
+**Update — the extended vocabulary closes most of these gaps, in both stages:**
+I, WE and HE-SHE (pronouns), NO (negation), WHAT, WHEN, WHO and HOW
+(questions), and TODAY, NOW, MORNING and EVENING (time). Still missing:
+numerals, a past-time sign, WHERE and WHY. See "Stage 1 with the extended
+vocabulary" below.
+
+r09 stays off by default. The new pronouns remove one reason it was retired
+(YOU was the only pronoun), but not the other: there is still no spatial
+indexing or eye gaze to show who is addressed, so dropping YOU loses
+information the avatar cannot recover. Its imperative detection has been
+fixed (it used to delete YOU from declaratives such as تم کتاب پڑھتے ہو),
+and it can be enabled with
+`Translator(enabled_rules={"r09_imperative_subject_drop"})` once an
+interpreter confirms PSL drops the pronoun.
+
+## Stage 1 with the extended vocabulary
+
+```
+python -m scripts.build_vocabulary          # regenerates dataset/vocabulary.csv
+python -m pytest -q tests                   # 30 tests, 20 for the new signs
+python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative --ckpt checkpoints/gan_v3.pt
+```
+
+All 60 new signs are reachable from Urdu text: 90 new surface forms in
+`scripts/build_vocabulary.py` (`LOOKUP_NEW`), marked `verified=AI_SET` in
+`dataset/vocabulary.csv` so they are never confused with the paper's 52.
+The original 77 entries and `sign_labels.csv` are unchanged, and the 60
+reference sentences still score 1.000 (none of them uses a new word, so
+this is a regression check, not new evidence).
+
+| Urdu | Gloss |
+| --- | --- |
+| میں کل ڈاکٹر کے پاس جاؤں گا | TOMORROW I DOCTOR GO |
+| ہم آج بازار جائیں گے | TODAY MARKET WE GO |
+| میں دودھ نہیں پیتا | I MILK DRINK NO (+ headshake) |
+| تم کیا کھاتے ہو؟ | YOU EAT WHAT (+ brow down) |
+| مجھے کتاب دو | I BOOK GIVE |
+| میں والد کے ساتھ مسجد گیا | MOSQUE I FATHER WITH GO |
+| کل میں ہسپتال گیا تھا | HOSPITAL I GO |
+
+**Collisions the new signs introduced, and how each is resolved** (all in
+`text2gloss/translate.py` and `morphology.py`, each pinned by a test in
+`tests/test_extended_vocab.py`):
+
+| Collision | Resolution |
+| --- | --- |
+| دینا is GIVE and also the light verb in دستک دینا | Absorbed only after a compound host (`LIGHT_VERB_HOSTS`: KNOCK, ALLOW, WORK, HELP…); otherwise GIVE |
+| کیا is WHAT and also "did" | Clause-final کیا with no question mark is "did" |
+| کے ساتھ was dropped as a postposition | Now signed as WITH |
+| گیا is GO and also aspect (ہو گیا, سو گیا) | After a verb or auxiliary it only marks past tense; چلا گیا is GO |
+| کل is yesterday or tomorrow | Past tense (auxiliary, نے, گیا, -یا verb) drops it; there is no YESTERDAY sign, and TOMORROW would invert the meaning |
+| طالب علم is two words | Joined before lookup |
+| چلا is "walked" (WALK) and the root of چلانا (TURN-ON) | چلا alone is WALK; چلاؤ / چلاتا stay TURN-ON |
+
+**Still open:** کھانا is both "eat" and "food" (میں نے کھانا کھایا → EAT EAT);
+آئے is both honorific past and subjunctive, so کل والد آئے is read as
+future; بس is read as BUS, never "enough"; یہ ("this") is signed as HE-SHE
+(pointing) and needs an interpreter's check. All 90 new surface forms are
+authored by the developer and unverified.
+
+**There is no evaluation set for the new signs yet.** The examples above are
+the system's intended output, not interpreter-verified PSL. Step 3 of the
+roadmap (an interpreter writes ~100 sentences mixing old and new signs,
+without seeing system output) is what turns this into a result.
 
 ## Known limitations
 
@@ -343,7 +598,14 @@ cannot be recovered. It remains in the repo and is reported as an ablation.
   but cannot yet be rendered.
 - `میں` is both "I" and the postposition "in"; disambiguated by position, which
   a real parser would do better.
-- `کل` means both yesterday and tomorrow; disambiguated by the auxiliary tense.
-- Imperative detection is heuristic, not parsed.
-- 49 usable glosses. Everything outside them is fingerspelled.
+- `کل` means both yesterday and tomorrow; disambiguated by tense (auxiliary,
+  ergative نے, or a perfective verb). In the past reading it is dropped, as
+  there is no YESTERDAY sign.
+- Imperative detection is heuristic, not parsed: last verb ending plus no
+  auxiliary.
+- 109 usable glosses (49 WLPSL + 60 extended). Everything outside them is
+  fingerspelled.
+- The default `--engine lexicon` path (`pose/build_lexicon.py`) still covers
+  only the WLPSL signs; use `--engine generative --ckpt checkpoints/gan_v3.pt`
+  for sentences with the new signs.
 - Stage 3 is naive cross-fade concatenation, not real stitching. Linear blending of joint positions ignores limb length, so elbows drift during transitions.

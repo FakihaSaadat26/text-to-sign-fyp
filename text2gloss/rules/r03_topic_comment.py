@@ -10,7 +10,9 @@ an examiner.
 """
 from .base import Rule
 
-PLACE_GLOSSES = {"HOME", "BANK", "DOOR"}
+PLACE_GLOSSES = {"HOME", "BANK", "DOOR",
+                 # extended vocabulary
+                 "SCHOOL", "HOSPITAL", "MARKET", "MOSQUE", "OFFICE"}
 
 
 class TopicComment(Rule):

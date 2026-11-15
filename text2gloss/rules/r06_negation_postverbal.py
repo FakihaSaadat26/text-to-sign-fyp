@@ -18,12 +18,10 @@ class NegationPostverbal(Rule):
         if not negs:
             return tokens
         ctx.is_negated = True
-        # WLPSL has no negative sign. In sign languages a headshake alone is a
-        # grammatical negator, so the marker is kept and the manual token
-        # dropped. This is linguistically sound but UNRENDERABLE from this
-        # dataset, which carries no face landmarks. Flag it loudly.
-        ctx.needs_face_channel = True
-        return [t for t in tokens if t.role != "negation"]
+        # WLPSL had no negative sign, so this rule used to drop the manual
+        # token and leave negation to a headshake the pose data cannot render.
+        # The extended vocabulary has NO (S68): it is now signed after the
+        # predicate, and R08 still adds the headshake for the face channel.
         rest = [t for t in tokens if t.role != "negation"]
         verb_idx = None
         for i, t in enumerate(rest):

@@ -1,0 +1,21 @@
+family,metric,better,wlpsl_model,wlpsl_real,new_model,new_real
+accuracy,acc_top1,high,0.7069,0.4088,0.9233,0.9722
+accuracy,acc_top5,high,0.9438,0.7317,0.99,1.0
+accuracy,tstr_top1,high,0.2998,0.4088,0.8722,0.9722
+accuracy,tstr_top5,high,0.5535,0.7317,0.9667,1.0
+fidelity,dtw_all,low,0.1312,,0.0772,
+fidelity,dtw_best_of_k,low,0.1254,,0.0691,
+fidelity,dtw_face,low,0.0388,,0.0146,
+fidelity,dtw_elbows,low,0.0937,,0.0455,
+fidelity,dtw_wrists,low,0.1175,,0.0768,
+fidelity,dtw_hands,low,0.1592,,0.0994,
+fidelity,dtw_torso,low,0.0551,,0.018,
+realism,fmd,low,1248.8712,,294.3317,
+diversity,apd_ratio,1.0,0.8447,1.0,1.2166,1.0
+motion,speed_ratio,1.0,0.7314,1.0,1.4168,1.0
+motion,jerk_ratio,1.0,0.5869,1.0,1.6723,1.0
+elbow,elbow_angle_w1,low,19.566,0.0,4.2868,0.0
+elbow,elbow_rom_ratio,1.0,0.9402,1.0,0.9611,1.0
+face,face_speed_ratio,1.0,0.5616,1.0,9.8079,1.0
+anatomy,bone_cv,~ real,0.2584,0.1931,0.242,0.1965
+anatomy,wrist_attach,~ real,0.0692,0.0378,0.0542,0.0307

@@ -23,7 +23,10 @@ TENSE_GLOSS = {"future": "FUTURE"}
 # Glosses that carry time reference wherever they come from. جلدی and روزانہ
 # arrive through the lexicon rather than the morphology time table, so without
 # this set they would never be fronted.
-TIME_GLOSSES = {"TOMORROW", "DAILY", "EARLY", "FUTURE"}
+TIME_GLOSSES = {"TOMORROW", "DAILY", "EARLY", "FUTURE",
+                # extended vocabulary
+                "TODAY", "NOW", "MORNING", "EVENING"}
+KAL = "\u06A9\u0644"      # کل: yesterday OR tomorrow
 AMBIGUOUS = {}
 
 
@@ -35,6 +38,13 @@ class TimeFronting(Rule):
         for t in tokens:
             if t.gloss_id in AMBIGUOUS:
                 t.gloss_id = AMBIGUOUS[t.gloss_id][ctx.tense]
+
+        # کل with a past auxiliary means "yesterday". There is no sign for
+        # it, and emitting TOMORROW would invert the meaning, so it is
+        # dropped. The past tense itself is also unexpressed (see above).
+        if ctx.tense == "past":
+            tokens = [t for t in tokens
+                      if not (t.gloss_id == "TOMORROW" and t.source_words == [KAL])]
 
         for t in tokens:
             if t.gloss_id in TIME_GLOSSES:

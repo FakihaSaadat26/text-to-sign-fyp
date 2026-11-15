@@ -76,3 +76,93 @@ surface,match_type,gloss_id,english,pos,sign_id,verified
 تمہیں,exact,YOU,You,PRON,S52,PAPER
 آپ,exact,YOU,You,PRON,S52,PAPER
 تمہارا,exact,YOU,You,PRON,S52,PAPER
+میں,exact,I,I / me / my,PRON,S53,AI_SET
+مجھے,exact,I,I / me / my,PRON,S53,AI_SET
+مجھ,exact,I,I / me / my,PRON,S53,AI_SET
+میرا,exact,I,I / me / my,PRON,S53,AI_SET
+میری,exact,I,I / me / my,PRON,S53,AI_SET
+میرے,exact,I,I / me / my,PRON,S53,AI_SET
+ہم,exact,WE,We,PRON,S54,AI_SET
+ہمیں,exact,WE,We,PRON,S54,AI_SET
+ہمارا,exact,WE,We,PRON,S54,AI_SET
+ہماری,exact,WE,We,PRON,S54,AI_SET
+ہمارے,exact,WE,We,PRON,S54,AI_SET
+وہ,exact,HE-SHE,He / she / that,PRON,S55,AI_SET
+اس,exact,HE-SHE,He / she / that,PRON,S55,AI_SET
+ان,exact,HE-SHE,He / she / that,PRON,S55,AI_SET
+اسے,exact,HE-SHE,He / she / that,PRON,S55,AI_SET
+انہیں,exact,HE-SHE,He / she / that,PRON,S55,AI_SET
+انہوں,exact,HE-SHE,He / she / that,PRON,S55,AI_SET
+یہ,exact,HE-SHE,He / she / that,PRON,S55,AI_SET
+ماں,exact,MOTHER,Mother,NOUN,S56,AI_SET
+امی,exact,MOTHER,Mother,NOUN,S56,AI_SET
+والدہ,exact,MOTHER,Mother,NOUN,S56,AI_SET
+بہن,stem,SISTER,Sister,NOUN,S57,AI_SET
+دوست,stem,FRIEND,Friend,NOUN,S58,AI_SET
+استاد,stem,TEACHER,Teacher,NOUN,S59,AI_SET
+استانی,exact,TEACHER,Teacher,NOUN,S59,AI_SET
+ٹیچر,exact,TEACHER,Teacher,NOUN,S59,AI_SET
+طالبعلم,stem,STUDENT,Student,NOUN,S60,AI_SET
+شاگرد,stem,STUDENT,Student,NOUN,S60,AI_SET
+کیا,exact,WHAT,What,PRON,S61,AI_SET
+کب,exact,WHEN,When,PRON,S63,AI_SET
+کون,exact,WHO,Who,PRON,S64,AI_SET
+کیسے,exact,HOW,How,PRON,S66,AI_SET
+چل,stem,WALK,Walk,VERB,S62,AI_SET
+جاگ,stem,WAKE-UP,Wake up,VERB,S65,AI_SET
+کوشش,exact,TRY,Try,VERB,S67,AI_SET
+نہیں,exact,NO,No / not,PART,S68,AI_SET
+شروع,exact,START,Start,VERB,S69,AI_SET
+استعمال,exact,USE,Use,VERB,S70,AI_SET
+ڈھونڈ,stem,FIND,Find / search,VERB,S71,AI_SET
+آرام,exact,REST,Rest / relax,VERB,S72,AI_SET
+شام,exact,EVENING,Evening,ADV,S73,AI_SET
+جا,stem,GO,Go,VERB,S74,AI_SET
+گیا,exact,GO,Go,VERB,S74,AI_SET
+گئی,exact,GO,Go,VERB,S74,AI_SET
+گئے,exact,GO,Go,VERB,S74,AI_SET
+وہاں,exact,THERE,There,ADV,S75,AI_SET
+ضرورت,exact,NEED,Need,VERB,S76,AI_SET
+چاہیے,exact,NEED,Need,VERB,S76,AI_SET
+دے,stem,GIVE,Give,VERB,S77,AI_SET
+دور,exact,FAR,Far,ADJ,S78,AI_SET
+نزدیک,exact,NEAR,Near,ADJ,S79,AI_SET
+قریب,exact,NEAR,Near,ADJ,S79,AI_SET
+کام,stem,WORK,Work,VERB,S80,AI_SET
+کھیل,stem,PLAY,Play,VERB,S81,AI_SET
+مدد,exact,HELP,Help,VERB,S82,AI_SET
+ساتھ,exact,WITH,With / together,ADV,S83,AI_SET
+بہت,exact,VERY,Very / a lot,ADV,S84,AI_SET
+بیٹا,stem,SON,Son,NOUN,S85,AI_SET
+بیٹے,exact,SON,Son,NOUN,S85,AI_SET
+بیٹی,stem,DAUGHTER,Daughter,NOUN,S86,AI_SET
+لوگ,stem,PEOPLE,People,NOUN,S87,AI_SET
+انتظار,exact,WAIT,Wait,VERB,S88,AI_SET
+چاول,exact,RICE,Rice,NOUN,S89,AI_SET
+آج,exact,TODAY,Today,ADV,S90,AI_SET
+پھل,stem,FRUIT,Fruit,NOUN,S91,AI_SET
+ابھی,exact,NOW,Now,ADV,S92,AI_SET
+اب,exact,NOW,Now,ADV,S92,AI_SET
+صبح,exact,MORNING,Morning,ADV,S93,AI_SET
+وقت,exact,TIME,Time,NOUN,S94,AI_SET
+اسکول,stem,SCHOOL,School,NOUN,S95,AI_SET
+سکول,stem,SCHOOL,School,NOUN,S95,AI_SET
+ہسپتال,stem,HOSPITAL,Hospital,NOUN,S96,AI_SET
+اسپتال,stem,HOSPITAL,Hospital,NOUN,S96,AI_SET
+بازار,stem,MARKET,Market,NOUN,S97,AI_SET
+مسجد,stem,MOSQUE,Mosque,NOUN,S98,AI_SET
+دفتر,stem,OFFICE,Office,NOUN,S99,AI_SET
+جوس,exact,JUICE,Juice,NOUN,S100,AI_SET
+روٹی,stem,BREAD,Bread / roti,NOUN,S101,AI_SET
+چائے,exact,TEA,Tea,NOUN,S102,AI_SET
+دودھ,exact,MILK,Milk,NOUN,S103,AI_SET
+دوائی,stem,MEDICINE,Medicine,NOUN,S104,AI_SET
+دوا,stem,MEDICINE,Medicine,NOUN,S104,AI_SET
+بس,stem,BUS,Bus,NOUN,S105,AI_SET
+آسان,exact,EASY,Easy,ADJ,S106,AI_SET
+گاڑی,stem,CAR,Car,NOUN,S107,AI_SET
+نام,exact,NAME,Name,NOUN,S108,AI_SET
+بیمار,exact,SICK,Sick,ADJ,S109,AI_SET
+مصروف,exact,BUSY,Busy,ADJ,S110,AI_SET
+بارش,exact,RAIN,Rain,NOUN,S111,AI_SET
+گرم,exact,HOT,Hot,ADJ,S112,AI_SET

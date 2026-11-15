@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PSL Avatar</title>
+<!--
+  PSL avatar viewer (stage 4, step 2: keypoint-driven mannequin).
+
+  Template. scripts/build_avatar.py replaces the two placeholders below with
+  three.js and the exported motion, producing one self-contained offline file:
+      python -m scripts.export_motion --demo
+      python -m scripts.build_avatar
+  Motion format: see scripts/export_motion.py (viewer-ready axes, shoulder
+  widths, 75 joints = body 33 + left hand 21 + right hand 21).
+-->
+<style>
+  :root {
+    --bg: #eef1f5; --bg2: #dfe5ec; --panel: #ffffff; --ink: #1d2430;
+    --muted: #5d6878; --line: #d5dbe3; --accent: #2f6fdd; --accent-ink: #ffffff;
+    --chip: #eef2f8; --chip-on: #2f6fdd; --warn: #b4581a;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151a22; --bg2: #0e1218; --panel: #1d2430; --ink: #e8edf4;
+      --muted: #9aa6b6; --line: #2e3846; --accent: #6b9cf5; --accent-ink: #0e1218;
+      --chip: #263040; --chip-on: #6b9cf5; --warn: #e39a5f;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink); background: var(--bg);
+    display: grid; grid-template-rows: auto 1fr auto; height: 100vh;
+  }
+  header {
+    display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+    padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  header h1 { font-size: 15px; margin: 0; font-weight: 650; letter-spacing: .2px; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  select, button, input[type=range] { font: inherit; color: inherit; }
+  select {
+    padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--panel); max-width: min(520px, 100%);
+  }
+  .spacer { flex: 1; }
+  #stage { position: relative; overflow: hidden;
+           background: radial-gradient(ellipse at 50% 35%, var(--bg) 0%, var(--bg2) 100%); }
+  #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .caption {
+    position: absolute; left: 16px; right: 16px; top: 12px; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  }
+  .urdu {
+    font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Noto Naskh Arabic",
+                 "Segoe UI", Tahoma, sans-serif;
+    font-size: 26px; direction: rtl; line-height: 1.6;
+  }
+  .english { color: var(--muted); font-size: 14px; }
+  .glosses { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .gloss {
+    padding: 3px 9px; border-radius: 999px; background: var(--chip);
+    font-size: 12px; font-weight: 600; letter-spacing: .4px; transition: background .12s, color .12s;
+  }
+  .gloss.on { background: var(--chip-on); color: var(--accent-ink); }
+  .gloss.missing { opacity: .55; text-decoration: line-through; }
+  .nmm { font-size: 11px; color: var(--warn); min-height: 1.2em; }
+  footer {
+    display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+    padding: 10px 16px; background: var(--panel); border-top: 1px solid var(--line);
+  }
+  button {
+    padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--panel); cursor: pointer;
+  }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); min-width: 76px; }
+  button[aria-pressed=true] { background: var(--chip); }
+  .group { display: flex; gap: 6px; align-items: center; }
+  .group label { color: var(--muted); font-size: 12px; }
+  #scrub { flex: 1 1 220px; min-width: 160px; }
+  .frame { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; min-width: 92px; }
+  .empty {
+    position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
+    color: var(--muted); padding: 24px;
+  }
+  .empty[hidden] { display: none; }
+  .drop { outline: 3px dashed var(--accent); outline-offset: -10px; }
+  @media (max-width: 520px) {
+    .urdu { font-size: 20px; }
+    header .sub { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>PSL Avatar</h1>
+  <span class="sub" id="meta"></span>
+  <span class="spacer"></span>
+  <select id="sentence" aria-label="Sentence"></select>
+  <button id="load" title="Load another motion.json exported by scripts/export_motion.py">Load motion…</button>
+  <input id="file" type="file" accept=".json,application/json" hidden>
+</header>
+
+<main id="stage">
+  <div class="caption">
+    <div class="urdu" id="urdu"></div>
+    <div class="english" id="english"></div>
+    <div class="glosses" id="glosses"></div>
+    <div class="nmm" id="nmm"></div>
+  </div>
+  <div class="empty" id="empty" hidden>
+    No motion loaded.<br>Run <code>python -m scripts.export_motion --demo</code> and
+    <code>python -m scripts.build_avatar</code>, or drop a motion.json here.
+  </div>
+</main>
+
+<footer>
+  <button class="primary" id="play">Pause</button>
+  <input id="scrub" type="range" min="0" max="0" value="0" step="1" aria-label="Frame">
+  <span class="frame" id="frame">0 / 0</span>
+  <div class="group">
+    <label for="speed">Speed</label>
+    <select id="speed">
+      <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+      <option value="0.75">0.75×</option><option value="1" selected>1×</option>
+      <option value="1.5">1.5×</option>
+    </select>
+  </div>
+  <div class="group" role="group" aria-label="Camera">
+    <button data-cam="front" aria-pressed="true">Front</button>
+    <button data-cam="three">¾</button>
+    <button data-cam="side">Side</button>
+  </div>
+  <div class="group">
+    <button id="loop" aria-pressed="true">Loop</button>
+    <button id="tint" aria-pressed="true" title="Colour the left and right hands differently">Hand colours</button>
+  </div>
+</footer>
+
+<script>/*__THREE__*/</script>
+<script>
+"use strict";
+const MOTION = /*__MOTION__*/null;
+
+// ---------------------------------------------------------------- skeleton
+const LH = 33, RH = 54;                           // hand-model roots
+const HAND_EDGES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[0,9],[9,10],
+  [10,11],[11,12],[0,13],[13,14],[14,15],[15,16],[0,17],[17,18],[18,19],[19,20],
+  [5,9],[9,13],[13,17]];
+const PALM = [0, 5, 9, 13, 17];                   // wrist + knuckles
+const ARMS = [[11,13,0.085],[13,15,0.07],[12,14,0.085],[14,16,0.07]];
+
+// ---------------------------------------------------------------- scene
+const stage = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+// aimed above the chest so the head clears the caption strip at the top
+const target = new THREE.Vector3(0, -0.15, 0.3);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 0.75));
+const key = new THREE.DirectionalLight(0xffffff, 0.7);
+key.position.set(2.5, 4, 6); scene.add(key);
+const rim = new THREE.DirectionalLight(0xffffff, 0.25);
+rim.position.set(-4, 2, -3); scene.add(rim);
+
+const skin = new THREE.MeshStandardMaterial({ color: 0xd9a77f, roughness: 0.65 });
+const shirt = new THREE.MeshStandardMaterial({ color: 0x3d5a80, roughness: 0.8 });
+const dark = new THREE.MeshStandardMaterial({ color: 0x2a2320, roughness: 0.5 });
+const handMat = [
+  new THREE.MeshStandardMaterial({ color: 0xc8604a, roughness: 0.6 }),   // left
+  new THREE.MeshStandardMaterial({ color: 0x3f7ad1, roughness: 0.6 }),   // right
+];
+// The torso and palms are built from keypoints, so their winding flips with
+// the pose; render both sides so they never vanish.
+[shirt, ...handMat, skin].forEach(m => m.side = THREE.DoubleSide);
+const UP = new THREE.Vector3(0, 1, 0);
+const cyl = new THREE.CylinderGeometry(1, 1, 1, 14, 1);
+const sph = new THREE.SphereGeometry(1, 18, 12);
+
+function limb(radius, mat) {
+  const m = new THREE.Mesh(cyl, mat); m.userData.r = radius; scene.add(m); return m;
+}
+function ball(radius, mat) {
+  const m = new THREE.Mesh(sph, mat); m.scale.setScalar(radius); scene.add(m); return m;
+}
+const _d = new THREE.Vector3();
+function setLimb(m, a, b) {
+  _d.subVectors(b, a); const len = _d.length();
+  m.visible = len > 1e-4;
+  if (!m.visible) return;
+  m.position.addVectors(a, b).multiplyScalar(0.5);
+  m.scale.set(m.userData.r, len, m.userData.r);
+  m.quaternion.setFromUnitVectors(UP, _d.divideScalar(len));
+}
+
+// torso: an 8-vertex box spanning shoulders and hips, rebuilt every frame
+const torsoGeo = new THREE.BufferGeometry();
+torsoGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(24), 3));
+torsoGeo.setIndex([0,1,2, 0,2,3, 5,4,7, 5,7,6, 4,0,3, 4,3,7, 1,5,6, 1,6,2,
+                   4,5,1, 4,1,0, 3,2,6, 3,6,7]);
+const torso = new THREE.Mesh(torsoGeo, shirt); scene.add(torso);
+
+const head = ball(1, skin);
+const nose = ball(0.045, skin);
+const face = [1, 2, 3, 4, 5, 6, 9, 10].map(() => ball(0.028, dark));
+const neck = limb(0.12, skin);
+const shoulderBalls = [ball(0.11, shirt), ball(0.11, shirt)];
+const arms = ARMS.map(([a, b, r]) => limb(r, a === 11 || a === 12 ? shirt : skin));
+const elbows = [ball(0.075, skin), ball(0.075, skin)];
+const hands = [0, 1].map(h => ({
+  bones: HAND_EDGES.map(() => limb(0.022, handMat[h])),
+  joints: Array.from({ length: 21 }, () => ball(0.024, handMat[h])),
+  palm: (() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(15), 3));
+    g.setIndex([0,1,2, 0,2,3, 0,3,4, 0,2,1, 0,3,2, 0,4,3]);   // both faces
+    const m = new THREE.Mesh(g, handMat[h]); scene.add(m); return m;
+  })(),
+}));
+
+function setTint(on) {
+  hands.forEach((h, i) => {
+    const mat = on ? handMat[i] : skin;
+    h.bones.forEach(m => m.material = mat);
+    h.joints.forEach(m => m.material = mat);
+    h.palm.material = mat;
+  });
+}
+
+// ---------------------------------------------------------------- pose
+const P = Array.from({ length: 75 }, () => new THREE.Vector3());
+let sentence = null, data = null, nJ = 75;
+
+function loadFrame(f) {
+  // linear interpolation between integer frames for smooth playback
+  const T = sentence.frames, i0 = Math.min(Math.floor(f), T - 1),
+        i1 = Math.min(i0 + 1, T - 1), a = f - i0;
+  const o0 = i0 * nJ * 3, o1 = i1 * nJ * 3;
+  for (let j = 0; j < 75; j++) {
+    const k = j * 3;
+    P[j].set(data[o0+k]   + (data[o1+k]   - data[o0+k])   * a,
+             data[o0+k+1] + (data[o1+k+1] - data[o0+k+1]) * a,
+             data[o0+k+2] + (data[o1+k+2] - data[o0+k+2]) * a);
+  }
+}
+
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m = new THREE.Matrix4();
+function pose() {
+  // torso box: shoulders (11, 12), hips (23, 24), front/back thickness
+  const t = torsoGeo.attributes.position.array, depth = 0.17;
+  const corners = [P[12], P[11], P[23], P[24]];            // viewer's L->R top, R->L bottom
+  corners.forEach((c, i) => {
+    t[i*3] = c.x; t[i*3+1] = c.y; t[i*3+2] = c.z + depth;          // front
+    t[(i+4)*3] = c.x; t[(i+4)*3+1] = c.y; t[(i+4)*3+2] = c.z - depth; // back
+  });
+  torsoGeo.attributes.position.needsUpdate = true;
+  torsoGeo.computeVertexNormals(); torsoGeo.computeBoundingSphere();
+
+  // head: centred between the ears, pushed back from the nose; oriented so
+  // its local +z points from the ear midpoint to the nose
+  const ears = _v.addVectors(P[7], P[8]).multiplyScalar(0.5);
+  const fwd = _w.subVectors(P[0], ears);
+  const earSpan = P[7].distanceTo(P[8]) || 0.5;
+  const r = Math.max(0.24, earSpan * 0.62);
+  head.scale.set(r, r * 1.18, r * 1.05);
+  head.position.copy(ears).addScaledVector(fwd.normalize(), -0.02);
+  head.position.y += r * 0.25;
+  const side = new THREE.Vector3().subVectors(P[7], P[8]).normalize();   // viewer's +x-ish
+  const up = new THREE.Vector3().crossVectors(fwd, side).normalize();
+  if (up.y < 0) up.negate();
+  const right = new THREE.Vector3().crossVectors(up, fwd).normalize();
+  _m.makeBasis(right, up, fwd); head.quaternion.setFromRotationMatrix(_m);
+  nose.position.copy(P[0]);
+  [1, 2, 3, 4, 5, 6, 9, 10].forEach((j, i) => face[i].position.copy(P[j]));
+
+  const midSh = new THREE.Vector3().addVectors(P[11], P[12]).multiplyScalar(0.5);
+  const chin = head.position.clone(); chin.y -= r * 0.9;
+  setLimb(neck, midSh, chin);
+  shoulderBalls[0].position.copy(P[11]); shoulderBalls[1].position.copy(P[12]);
+  ARMS.forEach(([a, b], i) => setLimb(arms[i], P[a], P[b]));
+  elbows[0].position.copy(P[13]); elbows[1].position.copy(P[14]);
+
+  [LH, RH].forEach((root, h) => {
+    const H = hands[h];
+    HAND_EDGES.forEach(([a, b], i) => setLimb(H.bones[i], P[root+a], P[root+b]));
+    H.joints.forEach((m, i) => m.position.copy(P[root+i]));
+    const pa = H.palm.geometry.attributes.position.array;
+    PALM.forEach((j, i) => { pa[i*3] = P[root+j].x; pa[i*3+1] = P[root+j].y; pa[i*3+2] = P[root+j].z; });
+    H.palm.geometry.attributes.position.needsUpdate = true;
+    H.palm.geometry.computeVertexNormals(); H.palm.geometry.computeBoundingSphere();
+    // a hand that was never detected collapses to a point: hide it
+    const spread = P[root].distanceTo(P[root+12]);
+    H.palm.visible = spread > 0.02;
+    H.joints.forEach(m => m.visible = spread > 0.02);
+  });
+}
+
+// ---------------------------------------------------------------- camera
+const cam = { yaw: 0, pitch: 0.08, dist: 7.2 };
+const PRESETS = { front: [0, 0.08], three: [0.6, 0.12], side: [1.45, 0.08] };
+function placeCamera() {
+  camera.position.set(
+    target.x + cam.dist * Math.sin(cam.yaw) * Math.cos(cam.pitch),
+    target.y + cam.dist * Math.sin(cam.pitch),
+    target.z + cam.dist * Math.cos(cam.yaw) * Math.cos(cam.pitch));
+  camera.lookAt(target);
+}
+let drag = null;
+renderer.domElement.addEventListener("pointerdown", e => {
+  drag = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch };
+  renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener("pointermove", e => {
+  if (!drag) return;
+  cam.yaw = drag.yaw - (e.clientX - drag.x) * 0.008;
+  cam.pitch = Math.max(-0.6, Math.min(1.0, drag.pitch + (e.clientY - drag.y) * 0.006));
+  setCamButtons(null); placeCamera();
+});
+renderer.domElement.addEventListener("pointerup", () => drag = null);
+renderer.domElement.addEventListener("wheel", e => {
+  e.preventDefault();
+  cam.dist = Math.max(3.5, Math.min(14, cam.dist * (1 + Math.sign(e.deltaY) * 0.08)));
+  placeCamera();
+}, { passive: false });
+function setCamButtons(name) {
+  document.querySelectorAll("[data-cam]").forEach(b =>
+    b.setAttribute("aria-pressed", String(b.dataset.cam === name)));
+}
+document.querySelectorAll("[data-cam]").forEach(b => b.addEventListener("click", () => {
+  [cam.yaw, cam.pitch] = PRESETS[b.dataset.cam]; setCamButtons(b.dataset.cam); placeCamera();
+}));
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  // keep the whole upper body in view on narrow screens
+  cam.dist = Math.max(cam.dist, w / h < 0.8 ? 10.5 : 7.2);
+  camera.updateProjectionMatrix(); placeCamera();
+}
+window.addEventListener("resize", resize);
+
+// ---------------------------------------------------------------- UI
+const $ = id => document.getElementById(id);
+let motion = null, frame = 0, playing = true, last = null;
+
+function setMotion(m) {
+  motion = m;
+  const sel = $("sentence"); sel.innerHTML = "";
+  (m && m.sentences || []).forEach((s, i) => {
+    const o = document.createElement("option");
+    o.value = i; o.textContent = (s.english ? s.english + "  —  " : "") + s.gloss;
+    sel.appendChild(o);
+  });
+  $("empty").hidden = !!(m && m.sentences && m.sentences.length);
+  $("meta").textContent = m ? `${m.sentences.length} sentences · ${m.fps} fps · ${(m.ckpt || "").split("/").pop()}` : "";
+  if (m && m.sentences.length) selectSentence(0);
+}
+
+function selectSentence(i) {
+  sentence = motion.sentences[i];
+  data = sentence.data; nJ = sentence.joints;
+  frame = 0;
+  $("scrub").max = sentence.frames - 1;
+  $("urdu").textContent = sentence.urdu;
+  $("english").textContent = sentence.english || "";
+  const g = $("glosses"); g.innerHTML = "";
+  sentence.segments.forEach(s => {
+    const el = document.createElement("span"); el.className = "gloss"; el.textContent = s.gloss;
+    g.appendChild(el);
+  });
+  sentence.missing.forEach(id => {
+    const el = document.createElement("span"); el.className = "gloss missing";
+    el.textContent = id; el.title = "No sign for this gloss; not rendered";
+    g.appendChild(el);
+  });
+  render();
+}
+
+function currentSegment(f) {
+  return sentence.segments.findIndex(s => f >= s.start && f < s.end);
+}
+
+function render() {
+  if (!sentence) { renderer.render(scene, camera); return; }
+  loadFrame(frame); pose();
+  const k = currentSegment(frame);
+  [...$("glosses").children].forEach((el, i) => el.classList.toggle("on", i === k));
+  const nmm = k >= 0 ? sentence.segments[k].nmm : [];
+  $("nmm").textContent = nmm.length ? "non-manual: " + nmm.join(", ").toLowerCase().replace(/_/g, " ") + " (not rendered yet)" : "";
+  $("scrub").value = Math.floor(frame);
+  $("frame").textContent = `${Math.floor(frame) + 1} / ${sentence.frames}`;
+  renderer.render(scene, camera);
+}
+
+function tick(t) {
+  if (playing && sentence && last !== null) {
+    frame += (t - last) / 1000 * motion.fps * parseFloat($("speed").value);
+    if (frame >= sentence.frames - 1) {
+      if ($("loop").getAttribute("aria-pressed") === "true") frame = 0;
+      else { frame = sentence.frames - 1; setPlaying(false); }
+    }
+  }
+  last = t; render(); requestAnimationFrame(tick);
+}
+
+function setPlaying(p) {
+  playing = p; $("play").textContent = p ? "Pause" : "Play";
+  if (p && sentence && frame >= sentence.frames - 1) frame = 0;
+}
+$("play").addEventListener("click", () => setPlaying(!playing));
+$("scrub").addEventListener("input", e => { frame = +e.target.value; setPlaying(false); });
+$("sentence").addEventListener("change", e => { selectSentence(+e.target.value); setPlaying(true); });
+$("loop").addEventListener("click", e => {
+  const b = e.currentTarget; b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+});
+$("tint").addEventListener("click", e => {
+  const b = e.currentTarget, on = b.getAttribute("aria-pressed") !== "true";
+  b.setAttribute("aria-pressed", String(on)); setTint(on);
+});
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "SELECT") return;
+  if (e.code === "Space") { e.preventDefault(); setPlaying(!playing); }
+  if (e.code === "ArrowRight" && sentence) { setPlaying(false); frame = Math.min(sentence.frames - 1, Math.floor(frame) + 1); }
+  if (e.code === "ArrowLeft" && sentence) { setPlaying(false); frame = Math.max(0, Math.floor(frame) - 1); }
+});
+
+// load another motion.json: button or drag-and-drop
+function readFile(f) {
+  const r = new FileReader();
+  r.onload = () => { try { setMotion(JSON.parse(r.result)); setPlaying(true); }
+                     catch (err) { $("empty").hidden = false; $("empty").textContent = "Could not read that file: " + err.message; } };
+  r.readAsText(f);
+}
+$("load").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", e => e.target.files[0] && readFile(e.target.files[0]));
+stage.addEventListener("dragover", e => { e.preventDefault(); stage.classList.add("drop"); });
+stage.addEventListener("dragleave", () => stage.classList.remove("drop"));
+stage.addEventListener("drop", e => {
+  e.preventDefault(); stage.classList.remove("drop");
+  if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
+});
+
+resize();
+setMotion(MOTION);
+
+// Optional URL options, e.g. psl_avatar.html#s=3&cam=three&f=100
+// s = sentence index, cam = front | three | side, f = frame (pauses there).
+// Useful for opening a specific moment in a presentation, and for screenshots.
+(function applyHash() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (motion && h.has("s")) {
+    const i = Math.max(0, Math.min(motion.sentences.length - 1, +h.get("s") || 0));
+    $("sentence").value = i; selectSentence(i);
+  }
+  if (h.has("cam") && PRESETS[h.get("cam")]) {
+    [cam.yaw, cam.pitch] = PRESETS[h.get("cam")]; setCamButtons(h.get("cam")); placeCamera();
+  }
+  if (sentence && h.has("f")) {
+    frame = Math.max(0, Math.min(sentence.frames - 1, +h.get("f") || 0)); setPlaying(false);
+  }
+})();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

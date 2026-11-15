@@ -136,6 +136,112 @@ LOOKUP = [
 ]
 
 
+# --- extended vocabulary (S53-S112) ------------------------------------------
+# Sign ids, English and gloss ids come from dataset/sign_labels_ai.csv, which
+# ships with PSL_Pose and is NOT rewritten here. The surface forms below are
+# authored for this project and are unverified by a signer: they are marked
+# verified=AI_SET so they can be told apart from the paper's 52.
+#
+# Collisions resolved here, each a deliberate choice worth defending:
+#   پاس   stays PASS (exam). NEAR is نزدیک / قریب only; کے پاس is a
+#         compound postposition and is dropped before lookup.
+#   بس    BUS, although it also means "enough / just".
+#   یہ    HE-SHE: "this" is signed by pointing, as is "he/she". Verify.
+#   دے    GIVE only when no compound host precedes it (morphology.py,
+#         LIGHT_VERB_HOSTS): دستک دو is KNOCK, کتاب دو is BOOK GIVE.
+#   میں   I only where morphology says it is not the postposition "in".
+#   آج، اب، ابھی، صبح، شام  are time words handled by morphology.TIME_WORDS;
+#         they are listed here too so the lexicon knows their sign ids.
+LOOKUP_NEW = [
+    ("میں", "exact", "I"), ("مجھے", "exact", "I"), ("مجھ", "exact", "I"),
+    ("میرا", "exact", "I"), ("میری", "exact", "I"), ("میرے", "exact", "I"),
+    ("ہم", "exact", "WE"), ("ہمیں", "exact", "WE"), ("ہمارا", "exact", "WE"),
+    ("ہماری", "exact", "WE"), ("ہمارے", "exact", "WE"),
+    ("وہ", "exact", "HE-SHE"), ("اس", "exact", "HE-SHE"), ("ان", "exact", "HE-SHE"),
+    ("اسے", "exact", "HE-SHE"), ("انہیں", "exact", "HE-SHE"),
+    ("انہوں", "exact", "HE-SHE"), ("یہ", "exact", "HE-SHE"),
+    ("ماں", "exact", "MOTHER"), ("امی", "exact", "MOTHER"), ("والدہ", "exact", "MOTHER"),
+    ("بہن", "stem", "SISTER"),
+    ("دوست", "stem", "FRIEND"),
+    ("استاد", "stem", "TEACHER"), ("استانی", "exact", "TEACHER"), ("ٹیچر", "exact", "TEACHER"),
+    ("طالبعلم", "stem", "STUDENT"), ("شاگرد", "stem", "STUDENT"),
+    ("کیا", "exact", "WHAT"), ("کب", "exact", "WHEN"), ("کون", "exact", "WHO"),
+    ("کیسے", "exact", "HOW"),
+    ("چل", "stem", "WALK"),
+    ("جاگ", "stem", "WAKE-UP"),
+    ("کوشش", "exact", "TRY"),
+    ("نہیں", "exact", "NO"),
+    ("شروع", "exact", "START"),
+    ("استعمال", "exact", "USE"),
+    ("ڈھونڈ", "stem", "FIND"),
+    ("آرام", "exact", "REST"),
+    ("شام", "exact", "EVENING"),
+    ("جا", "stem", "GO"), ("گیا", "exact", "GO"), ("گئی", "exact", "GO"),
+    ("گئے", "exact", "GO"),
+    ("وہاں", "exact", "THERE"),
+    ("ضرورت", "exact", "NEED"), ("چاہیے", "exact", "NEED"),
+    ("دے", "stem", "GIVE"),
+    ("دور", "exact", "FAR"),
+    ("نزدیک", "exact", "NEAR"), ("قریب", "exact", "NEAR"),
+    ("کام", "stem", "WORK"),
+    ("کھیل", "stem", "PLAY"),
+    ("مدد", "exact", "HELP"),
+    ("ساتھ", "exact", "WITH"),
+    ("بہت", "exact", "VERY"),
+    ("بیٹا", "stem", "SON"), ("بیٹے", "exact", "SON"),
+    ("بیٹی", "stem", "DAUGHTER"),
+    ("لوگ", "stem", "PEOPLE"),
+    ("انتظار", "exact", "WAIT"),
+    ("چاول", "exact", "RICE"),
+    ("آج", "exact", "TODAY"),
+    ("پھل", "stem", "FRUIT"),
+    ("ابھی", "exact", "NOW"), ("اب", "exact", "NOW"),
+    ("صبح", "exact", "MORNING"),
+    ("وقت", "exact", "TIME"),
+    ("اسکول", "stem", "SCHOOL"), ("سکول", "stem", "SCHOOL"),
+    ("ہسپتال", "stem", "HOSPITAL"), ("اسپتال", "stem", "HOSPITAL"),
+    ("بازار", "stem", "MARKET"),
+    ("مسجد", "stem", "MOSQUE"),
+    ("دفتر", "stem", "OFFICE"),
+    ("جوس", "exact", "JUICE"),
+    ("روٹی", "stem", "BREAD"),
+    ("چائے", "exact", "TEA"),
+    ("دودھ", "exact", "MILK"),
+    ("دوائی", "stem", "MEDICINE"), ("دوا", "stem", "MEDICINE"),
+    ("بس", "stem", "BUS"),
+    ("آسان", "exact", "EASY"),
+    ("گاڑی", "stem", "CAR"),
+    ("نام", "exact", "NAME"),
+    ("بیمار", "exact", "SICK"),
+    ("مصروف", "exact", "BUSY"),
+    ("بارش", "exact", "RAIN"),
+    ("گرم", "exact", "HOT"),
+]
+
+POS_NEW = {
+    "NOUN": {"MOTHER", "SISTER", "FRIEND", "TEACHER", "STUDENT", "SON",
+             "DAUGHTER", "PEOPLE", "RICE", "FRUIT", "TIME", "SCHOOL",
+             "HOSPITAL", "MARKET", "MOSQUE", "OFFICE", "JUICE", "BREAD", "TEA",
+             "MILK", "MEDICINE", "BUS", "CAR", "NAME", "RAIN"},
+    "VERB": {"WALK", "WAKE-UP", "TRY", "START", "USE", "FIND", "REST", "GO",
+             "NEED", "GIVE", "WORK", "PLAY", "HELP", "WAIT"},
+    "ADJ":  {"FAR", "NEAR", "EASY", "SICK", "BUSY", "HOT"},
+    "ADV":  {"EVENING", "THERE", "VERY", "TODAY", "NOW", "MORNING", "WITH"},
+    "PRON": {"I", "WE", "HE-SHE", "WHAT", "WHEN", "WHO", "HOW"},
+    "PART": {"NO"},
+}
+
+
+def load_new_signs():
+    """(sign_id, urdu, english, gloss_id) rows from sign_labels_ai.csv."""
+    path = os.path.join(ROOT, "dataset", "sign_labels_ai.csv")
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8-sig") as f:
+        return [(r["sign_id"], r["urdu"], r["english"], r["gloss_id"])
+                for r in csv.DictReader(f)]
+
+
 POS = {
     "NOUN": {"AUTUMN","BABY","BANK","BOOK","BROTHER","CHILD","CHILDREN","CLOUD",
              "COMB","COMPUTER","DOCTOR","DOOR","FAN","FATHER","HOME","NIGHT",
@@ -149,6 +255,7 @@ POS = {
     "PRON": {"YOU"},
 }
 POS_OF = {g: p for p, gs in POS.items() for g in gs}
+POS_OF.update({g: p for p, gs in POS_NEW.items() for g in gs})
 
 
 def main():
@@ -179,17 +286,29 @@ def main():
         for surface, mt, gid in LOOKUP:
             w.writerow([surface, mt, gid, eng_by_gloss[gid],
                         POS_OF.get(gid, ""), sign_by_gloss[gid], "PAPER"])
+        new = load_new_signs()
+        new_sign = {g: s for s, u, e, g in new}
+        new_eng = {g: e for s, u, e, g in new}
+        if new:
+            missing = set(new_sign) - {g for _, _, g in LOOKUP_NEW}
+            assert not missing, f"new signs with no surface form: {missing}"
+            for surface, mt, gid in LOOKUP_NEW:
+                w.writerow([surface, mt, gid, new_eng[gid], POS_OF[gid],
+                            new_sign[gid], "AI_SET"])
 
     print(f"sign_labels.csv  : 52 signs, all LABELLED")
     print(f"vocabulary.csv   : {len(LOOKUP)} lookup entries -> "
-          f"{len({g for _, _, g in LOOKUP})} glosses")
+          f"{len({g for _, _, g in LOOKUP})} glosses (paper)")
+    if new:
+        print(f"                 + {len(LOOKUP_NEW)} entries -> "
+              f"{len({g for _, _, g in LOOKUP_NEW})} glosses (extended, AI_SET)")
 
     # --- what the inventory cannot express -------------------------------
-    gl = {g for _, u, e, g in SIGNS}
+    gl = {g for _, u, e, g in SIGNS} | set(new_sign)
     print("\nCOVERAGE GAPS IN THE 52-SIGN INVENTORY:")
     for label, needed in [
         ("first/third person pronouns", {"I", "WE", "HE-SHE"}),
-        ("negation", {"NOT"}),
+        ("negation", {"NOT", "NO"}),
         ("question words", {"WHAT", "WHERE", "WHEN", "WHY", "WHO", "HOW"}),
         ("numerals", {"NUM-1", "NUM-2"}),
         ("past time reference", {"YESTERDAY", "BEFORE"}),

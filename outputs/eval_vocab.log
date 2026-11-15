@@ -1,0 +1,82 @@
+{
+ "sequences": 992,
+ "glosses": 109,
+ "train": 773,
+ "test": 219,
+ "train_signers": [
+  "P1",
+  "P2",
+  "P3",
+  "P4",
+  "P99"
+ ],
+ "test_signers": [
+  "P5",
+  "P99"
+ ],
+ "by_source": {
+  "ai": {
+   "train": 240,
+   "test": 60
+  },
+  "wlpsl": {
+   "train": 533,
+   "test": 159
+  }
+ },
+ "clips_per_gloss_train": 7.1
+}
+
+data independence check ...
+  wlpsl_signer_to_signer     DTW 0.1379  (489 pairs)
+  wlpsl_train_to_test        DTW 0.1450  (1746 pairs)
+  new_train_to_test          DTW 0.0463  (240 pairs)
+  new_train_to_train         DTW 0.0307  (360 pairs)
+
+training 3 reference classifiers ...
+training TSTR classifiers on generated clips ...
+
+=== wlpsl: 159 real test clips, 37 glosses
+  dtw all     0.1309
+  dtw face    0.0387
+  dtw elbows  0.0905
+  dtw wrists  0.1213
+  dtw hands   0.1591
+  dtw torso   0.0537
+C:\Users\Dell\Desktop\fyp\text-to-sign-fyp\model\compare.py:212: LinAlgWarning: Matrix is singular. The result might be inaccurate or the array might not have a square root.
+  covmean = linalg.sqrtm(s1 @ s2)
+
+=== new: 60 real test clips, 60 glosses
+  dtw all     0.0834
+  dtw face    0.0173
+  dtw elbows  0.0524
+  dtw wrists  0.0844
+  dtw hands   0.1068
+  dtw torso   0.0197
+C:\Users\Dell\Desktop\fyp\text-to-sign-fyp\model\compare.py:212: LinAlgWarning: Matrix is singular. The result might be inaccurate or the array might not have a square root.
+  covmean = linalg.sqrtm(s1 @ s2)
+
+=== SUMMARY (gan_v3; chance = 0.009) ===
+metric            better      wlpsl     real      new     real
+acc_top1          high       0.6985   0.4088   0.9122   0.9722
+acc_top5          high       0.9321   0.7317   0.9944      1.0
+tstr_top1         high       0.2956   0.4088   0.8389   0.9722
+tstr_top5         high       0.5744   0.7317   0.9611      1.0
+dtw_all           low        0.1309            0.0834         
+dtw_best_of_k     low        0.1273            0.0741         
+dtw_face          low        0.0387            0.0173         
+dtw_elbows        low        0.0905            0.0524         
+dtw_wrists        low        0.1213            0.0844         
+dtw_hands         low        0.1591            0.1068         
+dtw_torso         low        0.0537            0.0197         
+fmd               low     1197.4768          391.0149         
+apd_ratio         1.0         0.825      1.0    1.353      1.0
+speed_ratio       1.0        0.6936      1.0   1.9335      1.0
+jerk_ratio        1.0          0.57      1.0   2.8106      1.0
+elbow_angle_w1    low       18.8944      0.0   5.2797      0.0
+elbow_rom_ratio   1.0        0.9462      1.0    0.979      1.0
+face_speed_ratio  1.0         0.521      1.0  12.3458      1.0
+bone_cv           ~ real     0.3529   0.1931   0.3683   0.1965
+wrist_attach      ~ real     0.0642   0.0378   0.0549   0.0307
+
+wrote outputs/eval_vocab/metrics.csv, per_gloss.csv, metrics.json

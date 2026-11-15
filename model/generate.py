@@ -40,7 +40,11 @@ class MotionGenerator:
         self.rest = ck.get("rest_pose")
         in_dim = ck.get("in_dim", 225)
         cls = GANGenerator if ck.get("kind") == "gan" else MotionCVAE
-        self.model = cls(len(self.glosses), ck["latent"], self.seq_len, in_dim)
+        if ck.get("kind") == "gan":
+            self.model = cls(len(self.glosses), ck["latent"], self.seq_len,
+                             in_dim, n_style=ck.get("n_style", 0))
+        else:
+            self.model = cls(len(self.glosses), ck["latent"], self.seq_len, in_dim)
         self.model.load_state_dict(ck["state_dict"])
         self.model.eval()
 

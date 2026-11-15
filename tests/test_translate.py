@@ -29,11 +29,13 @@ def test_light_verb_absorbed():
 def test_copula_dropped():
     assert g("بھائی خوش ہے") == "BROTHER HAPPY"
 
-def test_negation_has_no_manual_sign():
-    # WLPSL has no NOT sign; negation survives only as a non-manual marker
+def test_negation_signed_after_verb():
+    # The extended vocabulary has NO (S68): signed after the predicate, with
+    # the headshake still attached for the face channel
     toks, ctx = t.translate("بچہ نہیں سوتا")
-    assert "NOT" not in [x.gloss_id for x in toks]
-    assert ctx.is_negated and ctx.needs_face_channel
+    assert [x.gloss_id for x in toks] == ["CHILD", "SLEEP", "NO"]
+    assert ctx.is_negated and all(x.in_inventory for x in toks)
+    assert "HEADSHAKE" in toks[-1].nmm
 
 def test_question_word_has_no_sign():
     toks, _ = t.translate("ڈاکٹر کہاں ہے؟")
