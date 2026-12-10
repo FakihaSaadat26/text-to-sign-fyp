@@ -21,7 +21,7 @@ from collections import defaultdict
 
 import numpy as np
 
-MAX_MISSING = 0.40
+MAX_MISSING = 0.60   # better-tracked hand detected in >= 40% of frames; matches model/data.py
 N_BODY, N_HAND = 33, 21
 L_WRIST, R_WRIST = 15, 16
 
@@ -86,7 +86,7 @@ def main():
             skipped.append({"sign_id": sid, "reason": "unlabelled"})
             continue
         good = [(n, m) for n, m in rows
-                if max(m["left_hand_missing_frac"],
+                if min(m["left_hand_missing_frac"],
                        m["right_hand_missing_frac"]) <= MAX_MISSING]
         if not good:
             skipped.append({"sign_id": sid, "gloss_id": labels[sid]["gloss_id"],

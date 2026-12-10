@@ -29,7 +29,7 @@ from .joints import expand_to_full
 
 
 class MotionGenerator:
-    def __init__(self, ckpt_path="checkpoints/cvae.pt", device="cpu"):
+    def __init__(self, ckpt_path="checkpoints/gan.pt", device="cpu"):
         ck = torch.load(ckpt_path, map_location=device, weights_only=False)
         self.glosses = ck["glosses"]
         self.ix = {g: i for i, g in enumerate(self.glosses)}
@@ -42,7 +42,7 @@ class MotionGenerator:
         cls = GANGenerator if ck.get("kind") == "gan" else MotionCVAE
         if ck.get("kind") == "gan":
             self.model = cls(len(self.glosses), ck["latent"], self.seq_len,
-                             in_dim, n_style=ck.get("n_style", 0))
+                             in_dim)
         else:
             self.model = cls(len(self.glosses), ck["latent"], self.seq_len, in_dim)
         self.model.load_state_dict(ck["state_dict"])

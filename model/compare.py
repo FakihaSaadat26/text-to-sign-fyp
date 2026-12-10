@@ -95,8 +95,7 @@ def load_model(path):
     in_dim = ck.get("in_dim", 225)
     kind = ck.get("kind", "cvae")
     if kind == "gan":
-        m = GANGenerator(len(ck["glosses"]), ck["latent"], ck["seq_len"], in_dim,
-                         n_style=ck.get("n_style", 0))
+        m = GANGenerator(len(ck["glosses"]), ck["latent"], ck["seq_len"], in_dim)
     else:
         m = MotionCVAE(len(ck["glosses"]), ck["latent"], ck["seq_len"], in_dim)
     m.load_state_dict(ck["state_dict"])

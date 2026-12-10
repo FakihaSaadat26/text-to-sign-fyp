@@ -7,32 +7,19 @@ protocol for this data and matches how sign-language recognition work is
 evaluated. A random split would put clips of the same sign by the same person
 in both halves, and the resulting numbers would be meaningless.
 
-Extended vocabulary (S53-S112). These 60 signs have one "signer", P99, with
-five takes each: V1-V4 are AI-generated, V5 is a real dictionary recording.
-Pass provenance="dataset/ai_takes_provenance.csv" and the split comes from
-its `split` column, so every new sign trains on its AI takes and is tested on
-its one real take. `source` records which subset each clip belongs to
-("wlpsl" or "ai"), so metrics can be reported separately: a model can look
-good on AI-generated motion and still fail on a real recording.
+Vocabulary: 112 signs (S1-S112), each recorded by five signers (P1-P5),
+five takes per signer. Train on P1-P4, test on P5.
 
-Hand visibility in the extended clips. In both the AI takes and the real V5
-recordings the hands are detected in only ~25% of frames (median): at rest
-they sit below the camera frame and the hand model sees them only while
-signing; the non-dominant hand is often never seen at all. Two consequences:
+Clip filter. Many signs are one-handed and the non-dominant hand is often out
+of frame, so a clip is kept when its BETTER-tracked hand is detected in at
+least 40% of frames (max_missing=0.60). Requiring both hands would discard
+most one-handed signs.
 
-  * The WLPSL rule (both hands present in >= 60% of frames) rejects every
-    extended clip, so those clips use their own rule: the better-tracked
-    hand must be present in >= 5% of frames (max_missing_ext=0.95).
-    At 0.90 all four AI takes of NOW (S92, ~5% visible) are lost and the
-    gloss disappears; at 0.95 every extended clip is kept, and NOW is
-    flagged as the lowest-quality sign in EVALUATION.md.
-  * The converter's interpolation freezes an undetected hand at its nearest
-    detected pose while the arm keeps moving, so the hand floats off the
-    arm. With anchor_hands=True every undetected hand frame keeps its
-    interpolated SHAPE but is translated (x, y) so its root sits on the
-    body-model wrist, which is tracked in every frame. This is applied to
-    all clips, WLPSL included; it only touches frames with no hand
-    detection.
+Hand anchoring. The converter's interpolation freezes an undetected hand at
+its nearest detected pose while the arm keeps moving, so the hand floats off
+the arm. With anchor_hands=True every undetected hand frame keeps its
+interpolated SHAPE but is translated (x, y) so its root sits on the
+body-model wrist, which is tracked in every frame.
 
 Sequences are resampled to a fixed length so a fixed-size model can be used.
 Duration is kept separately as a conditioning variable, so the generator can be
@@ -80,9 +67,8 @@ def _anchor_hands(seq, pose_file):
 
 class MotionData:
     def __init__(self, pose_dir="data/pose", labels="dataset/sign_labels.csv",
-                 test_signers=("P5",), max_missing=0.40, seq_len=SEQ_LEN,
-                 joints=None, provenance=None, max_missing_ext=0.95,
-                 anchor_hands=True):
+                 test_signers=("P5",), max_missing=0.60, seq_len=SEQ_LEN,
+                 joints=None, anchor_hands=True):
         import csv
         self.seq_len = seq_len
         # joints: subset of the 75-joint layout to model (see model/joints.py).
@@ -98,25 +84,14 @@ class MotionData:
                     if r["gloss_id"].strip():
                         label_of[r["sign_id"]] = r["gloss_id"].strip()
 
-        # Clip-level split and source for the extended vocabulary.
-        test_clips, source_of = set(), {}
-        if provenance:
-            with open(provenance, encoding="utf-8-sig") as f:
-                for r in csv.DictReader(f):
-                    source_of[r["folder"]] = r["source"]
-                    if r["split"] == "test":
-                        test_clips.add(r["folder"])
-
         def is_test(n, m):
-            return m["person"] in test_signers or n in test_clips
+            return m["person"] in test_signers
 
         # Only glosses with at least one usable clip in the TRAIN signers can be
         # modelled; otherwise the class exists with no training evidence.
         def keep(n, m):
             lh, rh = m["left_hand_missing_frac"], m["right_hand_missing_frac"]
-            if n in source_of:                       # extended vocabulary
-                return min(lh, rh) <= max_missing_ext
-            return max(lh, rh) <= max_missing
+            return min(lh, rh) <= max_missing
 
         usable = [(n, m) for n, m in man.items()
                   if m["sign_id"] in label_of and keep(n, m)]
@@ -125,7 +100,7 @@ class MotionData:
         self.glosses: List[str] = sorted(train_glosses)
         self.gloss_ix = {g: i for i, g in enumerate(self.glosses)}
 
-        X, y, dur, who, names, src = [], [], [], [], [], []
+        X, y, dur, who, names = [], [], [], [], []
         for n, m in usable:
             g = label_of[m["sign_id"]]
             if g not in self.gloss_ix:
@@ -138,7 +113,6 @@ class MotionData:
             dur.append(len(seq) / 25.0)
             who.append(m["person"])
             names.append(n)
-            src.append("ai" if n in source_of else "wlpsl")
 
         X = np.stack(X).astype(np.float32)               # (N, T, 75, 3)
         self.X = X[:, :, self.joints]                     # (N, T, J, 3)
@@ -146,11 +120,6 @@ class MotionData:
         self.dur = np.asarray(dur, dtype=np.float32)
         self.who = np.asarray(who)
         self.names = np.asarray(names)
-        # "wlpsl": original recorded clips. "ai": extended-vocabulary clips
-        # (AI-generated train takes AND their real test take).
-        self.source = np.asarray(src)
-        self.ai_generated = np.asarray(
-            [source_of.get(n) == "ai_generated" for n in names])
 
         self.test_mask = np.asarray(
             [is_test(n, {"person": w}) for n, w in zip(names, who)])
@@ -184,9 +153,6 @@ class MotionData:
             "test": int(self.test_mask.sum()),
             "train_signers": sorted(set(self.who[self.train_mask].tolist())),
             "test_signers": sorted(set(self.who[self.test_mask].tolist())),
-            "by_source": {s: {"train": int((self.train_mask & (self.source == s)).sum()),
-                              "test": int((self.test_mask & (self.source == s)).sum())}
-                          for s in sorted(set(self.source.tolist()))},
             "clips_per_gloss_train": round(
                 float(self.train_mask.sum()) / len(self.glosses), 1),
         }

@@ -16,11 +16,11 @@ WLPSL (Naz, Salman, Ayub et al., *Computer Vision and Image Understanding* 260).
 labels come from Table 2 of that paper. Cite it, and check its licence before
 publishing anything built on it.
 
-**Extended vocabulary (S53–S112).** 60 further signs, five takes each under
-pseudo-signer P99: four AI-generated takes for training and one real
-dictionary recording for testing. Labels in `dataset/sign_labels_ai.csv`,
-per-take source and split in `dataset/ai_takes_provenance.csv`. Together with
-the 49 usable WLPSL signs this gives **109 glosses**. See stage 2d.
+**Extended vocabulary (S53–S112).** 60 further signs recorded by the same
+five signers (P1–P5), five takes each, 1,500 sequences, same keypoint format.
+Raw keypoints go in `data/raw/PSL_Pose/` (git-ignored); convert into
+`data/pose/`. Labels for all **112 signs** are in `dataset/sign_labels.csv`.
+In total: 2,779 sequences.
 
 ## Read this before quoting any number
 
@@ -105,299 +105,49 @@ accuracy jump came from allowing one-letter verb roots during suffix stripping.
 Urdu's most frequent verbs (آ come, جا go, دے give, لے take) have roots of one
 or two letters, and a naive minimum-stem guard silently discards them.
 
-## The generative model (stage 2, learned)
+## Stage 2 — gloss-conditioned motion GAN
 
-A gloss-conditioned motion CVAE trained on this dataset alone. It replaces the
-database lookup: given a gloss id and a duration, it samples a pose sequence.
+A WGAN-GP generator that, given a gloss id and a duration, samples a pose
+sequence (48 frames, refined joint set). Trained signer-independent on the
+full 112-sign, five-signer dataset: **P1–P4 train, P5 held out.**
 
 ```
-python -m model.train --epochs 300
-python -m model.evaluate --ckpt checkpoints/cvae.pt
-python -m pipeline.run --text "کل ڈاکٹر آئے گا" --engine generative
+python -m model.train_gan --iters 6000 --accel --mbstd --ms 1.0 --bone 1.0     --out checkpoints/gan.pt                      # ~4-5 h on 4 CPU threads
+python -m model.compare --ckpts checkpoints/gan.pt --names GAN
+python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative --ckpt checkpoints/gan.pt
 ```
 
-Trained signer-independent: P1-P4 train, P5 held out. 49 glosses, 533 training
-clips, **about 11 clips per sign**. 2.1M parameters.
+| | |
+| --- | --- |
+| Sequences after filtering | 2,544 of 2,779 |
+| Train / test clips | 2,026 (P1–P4) / 518 (P5) |
+| Glosses | 112 |
+| Clips per gloss (train) | ~18 |
 
-| Metric | Value | Reading |
+Clip filter: the better-tracked hand must be detected in at least 40% of
+frames (`model/data.py`). Many signs are one-handed and the other hand is
+often out of frame, so requiring both hands would discard most of them.
+
+**Results** (held-out signer P5, 5 samples per test clip; full table and
+reading in [EVALUATION.md](EVALUATION.md)):
+
+| Metric | GAN | Real P5 |
 | --- | --- | --- |
-| Recon error per joint | 0.690 | in shoulder-width units, on the unseen signer |
-| DTW, generated to real | 7.57 | report as a trend across versions, not an absolute |
-| Jerk, real clips | 2.045 | — |
-| Jerk, generated | 0.595 | **3.4x smoother than real motion** |
-| Classifier acc, train (real) | 0.996 | — |
-| Classifier acc, held-out signer (real) | 0.296 | the ceiling |
-| Classifier acc, generated | 0.551 | — |
-| Chance | 0.020 | 49 classes |
+| Classifier top-1 / top-5 on generated | 0.417 / 0.783 | 0.542 / 0.816 |
+| FMD (realism) | 2332 | 2154 (signer-gap floor) |
+| DTW error (shoulder widths) | 0.205 | — |
+| Diversity / jerk ratio | 0.79 / 0.85 | 1.0 / 1.0 |
+| Bone-length CV / wrist gap | 0.344 / 0.088 | 0.207 / 0.038 |
 
-### Three findings, and none of them is "it works"
+Chance is 0.009 (112 classes). Previous results (49 WLPSL signs plus the
+AI-generated extended set) were removed; they are in git history.
 
-**1. The generator over-smooths, badly.** Generated motion has 3.4x less jerk
-than real signing. A VAE decoder trained with a reconstruction loss on 11
-examples per class learns the average trajectory and discards the sharp
-accelerations at the start and end of a stroke. Those accelerations are not
-noise; in sign languages they carry stress and can distinguish signs. You can
-see it directly by comparing the lexicon and generative GIFs of the same
-sentence: the generated signer's hands travel a shorter distance.
-
-**2. Generated clips score HIGHER than real held-out clips, and that is a
-warning, not a win.** The classifier recognises generated signs 55% of the time
-but real clips from the unseen signer only 30% of the time. This does not mean
-generation beats reality. The generator and the classifier were trained on the
-same four signers, so generated motion sits inside the training distribution
-while a genuinely new signer sits outside it. The ratio above 1 is measuring
-shared signer bias. Any paper reporting a recognisability ratio without this
-control is reporting an artefact — say so explicitly in your evaluation chapter.
-
-**3. Cross-signer generalisation is the real bottleneck, not generation.** A
-classifier at 0.996 on training signers and 0.296 on a held-out signer is the
-dominant problem in this dataset. Until that gap closes, no generative metric
-computed on it can be trusted. Closing it is a more valuable contribution than
-improving the VAE.
-
-### What the model buys you that a lookup table does not
-
-- **Sampling.** A sign repeated in a sentence is not the identical clip replayed.
-- **Duration control** without resampling artefacts.
-- **Latent-space stitching.** `model/generate.py` interpolates between signs in
-  latent space rather than blending joint positions. Linear blending of raw
-  coordinates ignores limb length and drifts the elbow; a latent path decodes
-  only poses the model considers plausible. This is the direct answer to your
-  stitching problem and is the part worth writing up.
-
-### Honest recommendation
-
-Keep both engines. Use the lexicon for fidelity and the generative model for
-transitions, and report the comparison. With 11 clips per sign, a generative
-model that matched retrieval on fidelity would be a surprising result; what you
-have instead is a real, measurable trade-off, which is a better story than an
-unqualified win.
-
-## Stage 2b — face/elbow-weighted CVAE v2 versus a GAN
-
-```
-python -m model.train --epochs 300 --joints refined --weighted --select final --out checkpoints/cvae_v2.pt
-python -m model.train_gan --iters 3000 --out checkpoints/gan.pt
-python -m model.compare --ckpts checkpoints/cvae.pt checkpoints/cvae_v2.pt checkpoints/gan.pt --names cvae_v1 cvae_v2 gan
-python -m scripts.compare_gif --gloss BOOK --ckpts checkpoints/cvae.pt checkpoints/cvae_v2.pt checkpoints/gan.pt --names "CVAE v1" "CVAE v2" GAN
-python -m pipeline.run --text "کل ڈاکٹر آئے گا" --engine generative --ckpt checkpoints/gan.pt
-```
-
-**What changed.** Both new models use a refined 61-joint set (face, shoulders,
-elbows, wrists, hips, hands; legs dropped) with a group-balanced loss: face 20%,
-elbows 15%, wrists 15%, hands 40%, torso 10%. All 11 face landmarks the data has
-are used — WLPSL has no face mesh, so this is head pose and mouth corners, not
-eyebrows. The GAN is a conditional WGAN-GP whose generator is layer-for-layer
-the CVAE decoder; only the objective differs. Neither model selects a
-checkpoint on the held-out signer.
-
-**Data finding: body-landmark depth is noise.** For every pose landmark, z
-jitters more frame-to-frame (~1.18) than it moves within a clip (~0.96). The v2
-models ignore body z and all comparison metrics are image-plane only. This also
-inflates real-clip jerk, so v1's "3.4x smoother than real" figure above is
-partly an artefact of noisy depth; in 2D the ratio is 0.46 (about 2.2x).
-
-**Results** (`outputs/model_comparison.csv`; held-out signer P5, 5 samples per
-test clip, 3 classifier seeds, one training seed per model):
-
-| Metric | better | CVAE v1 | CVAE v2 | GAN | real |
-| --- | --- | --- | --- | --- | --- |
-| DTW error, all joints | low | 0.144 | 0.152 | **0.142** | — |
-| DTW best-of-5 (coverage) | low | **0.134** | 0.144 | 0.137 | — |
-| Motion FID | low | **845** | 872 | 1742 | 990 (train vs test) |
-| Classifier acc, generated | high | 0.48 | **0.55** | 0.31 | 0.41 |
-| TSTR acc (train on generated, test on real) | high | 0.19 | **0.24** | 0.17 | 0.41 |
-| Diversity vs real | 1.0 | **0.78** | 0.73 | 0.61 | 1.0 |
-| Jerk vs real | 1.0 | **0.46** | 0.23 | 0.33 | 1.0 |
-| Speed vs real | 1.0 | **0.62** | 0.45 | 0.46 | 1.0 |
-| Elbow angle W1 (deg) | low | **20.8** | 24.9 | 27.2 | 0 |
-| Face motion vs real | 1.0 | **0.36** | 0.34 | 0.29 | 1.0 |
-| Wrist-hand attachment | ≈ real | 0.108 | **0.085** | 0.072 | 0.082 |
-
-**Reading it honestly.**
-
-1. **The GAN did not fix over-smoothing.** Its motion is as slow as CVAE v2's
-   and less diverse than either CVAE, which is the small-data GAN failure mode
-   (partial mode collapse). Its FID is double the CVAEs'. Its one win, overall
-   DTW, comes from the hands and wrists; it is clearly worse on elbows and
-   torso. After 3000 generator steps on CPU the critic's Wasserstein estimate
-   was still falling (202 → 69), so the GAN is undertrained, not converged.
-2. **CVAE v2 is the most recognisable model** — best TSTR (0.24 vs 0.19, outside
-   the classifier spread of ±0.02) and best real-classifier accuracy — and it
-   fixed hand attachment. But it is smoother than v1: moving loss weight from
-   the hands to face and elbows let finger and wrist motion average out.
-3. **Up-weighting face and elbows did not improve face or elbow fidelity.**
-   Face DTW is identical across models, and elbow metrics are best in v1. With
-   ~11 clips per sign, loss weighting cannot add information the data lacks.
-4. **Hands floated off the arm** in the first v2 run: the up-weighted body
-   wrist and the separately predicted hand-model wrist drifted apart. A
-   wrist-attachment loss (CVAE) and critic feature (GAN) fixed it. That is why
-   `wrist_attach` is in the metric suite.
-5. The DTW confidence intervals bootstrap over generated samples, which are
-   correlated (5 per test clip), so they are optimistic. Differences in the
-   second decimal place between models should not be read as a ranking.
-
-## Stage 2c — GAN v2: the GAN that beats the CVAE
-
-Full write-up: [docs/GAN_TRAINING.md](docs/GAN_TRAINING.md).
-
-```
-python -m model.train_gan --iters 6000 --accel --mbstd --ms 1.0 --out checkpoints/gan_v2.pt --history outputs/train_history_gan_v2.json
-python -m model.compare --ckpts checkpoints/cvae.pt checkpoints/cvae_v2.pt checkpoints/gan.pt checkpoints/gan_v2.pt --names cvae_v1 cvae_v2 gan gan_v2
-python -m scripts.plot_gan_results
-```
-
-Same generator as the CVAE decoder, same 61 joints (all 11 face landmarks,
-elbows, wrists, shoulders, hips, all 42 hand joints), same held-out signer.
-Three changes aimed at GAN v1's measured failures: the critic sees
-accelerations (over-smoothing), a minibatch-std feature plus a mode-seeking
-loss (mode collapse), and 6000 instead of 3000 steps.
-
-| Metric | better | CVAE v1 | CVAE v2 | GAN v1 | GAN v2 | real |
-| --- | --- | --- | --- | --- | --- | --- |
-| DTW error | low | 0.144 | 0.152 | 0.142 | **0.138** | — |
-| Motion FID | low | 845 | 872 | 1742 | **807** | 990 |
-| TSTR acc | high | 0.19 | 0.24 | 0.17 | **0.29** | 0.41 |
-| Diversity vs real | 1.0 | 0.78 | 0.73 | 0.61 | **0.80** | 1.0 |
-| Jerk vs real | 1.0 | 0.46 | 0.23 | 0.33 | **0.75** | 1.0 |
-| Speed vs real | 1.0 | 0.62 | 0.45 | 0.46 | **0.85** | 1.0 |
-| Face motion vs real | 1.0 | 0.36 | 0.34 | 0.29 | **0.64** | 1.0 |
-| Elbow angle W1 (deg) | low | 20.8 | 24.9 | 27.2 | **20.8** | 0 |
-| Bone-length CV | ≈ real | **0.212** | 0.215 | 0.286 | 0.386 | 0.205 |
-| Wrist-hand gap | ≈ real | 0.108 | **0.085** | 0.072 | 0.140 | 0.082 |
-
-GAN v2 is best on 16 of 19 metrics and largely fixes over-smoothing. Its
-weakness is anatomy: limbs stretch and the hand drifts off the arm, which a
-bone-length term or bone-space post-processing should fix. One seed per model;
-see the doc for caveats (shared-signer bias in classifier accuracy).
-
-## Stage 2d — GAN v3: the full 109-sign vocabulary
-
-Full metrics and their reading: [EVALUATION.md](EVALUATION.md).
-
-```
-python -m pose.convert_psl_pose --src ../PSL_Pose --out data/pose --workers 8
-python -m model.train_gan --iters 6000 --accel --mbstd --ms 1.0 \
-    --labels dataset/sign_labels.csv dataset/sign_labels_ai.csv \
-    --provenance dataset/ai_takes_provenance.csv \
-    --out checkpoints/gan_v3.pt --history outputs/train_history_gan_v3.json
-python -m model.evaluate_vocab --ckpt checkpoints/gan_v3.pt
-```
-
-**The extended vocabulary.** `PSL_Pose` now also holds 60 new signs, S53–S112
-(`dataset/sign_labels_ai.csv`): pronouns (I, WE, HE-SHE), question words (WHAT,
-WHEN, WHO, HOW), NO, time words (TODAY, NOW, MORNING, EVENING), family, places,
-food and common verbs. They fill most of the gaps listed under "What the
-52-sign inventory cannot express" below. All are under one pseudo-signer, P99,
-five takes each: **V1–V4 are AI-generated, V5 is a real dictionary recording**
-(`dataset/ai_takes_provenance.csv`).
-
-**Split.** WLPSL as before (P1–P4 train, P5 held out). New signs train on
-their four AI takes and are tested on their one real take. GAN v3 is the GAN
-v2 recipe unchanged, trained on all 109 glosses at once: 773 training clips
-(533 recorded, 240 AI), 219 test clips (159 P5, 60 real dictionary takes).
-
-**Data problems found and fixed on the way in** (`model/data.py`):
-
-1. **Hands are mostly undetected in the new clips** — the better hand is
-   missing in ~74% of frames (median), in the AI takes and the real
-   recordings alike. At rest the hands sit below the camera frame. The WLPSL
-   filter (both hands present in ≥60% of frames) rejected all 300 new clips,
-   so they get their own rule: the better-tracked hand present in ≥5% of
-   frames. All 300 pass.
-2. **Undetected hands floated off the arm.** Interpolation froze a missing
-   hand at its nearest detected pose while the arm moved on. Undetected hand
-   frames are now moved onto the body-model wrist, keeping their shape. This
-   applies to WLPSL clips too, so stage 2d WLPSL numbers are not strictly
-   comparable with the 2b/2c tables above.
-3. **NOW (S92) is the weakest sign**: the hand is visible in only ~5% of
-   frames in all four AI takes. It is trained, and flagged in the evaluation.
-
-**Read the new-sign numbers carefully.** The generator learns those signs
-from AI-generated motion only; the one real take per sign is the only check
-against real signing, so per-sign results for them rest on one example.
-
-**Results** (`outputs/eval_vocab/`; chance = 0.009 with 109 classes; 5
-samples per test clip, 3 classifier seeds, one training seed):
-
-| Metric | better | WLPSL: GAN v3 | WLPSL: real | New: GAN v3 | New: real |
-| --- | --- | --- | --- | --- | --- |
-| TSTR top-1 | high | **0.30** | 0.41 | 0.84 | 0.97 |
-| Recognition top-1 | high | 0.70 | 0.41 | 0.91 | 0.97 |
-| DTW error, all joints | low | 0.131 | — | 0.083 | — |
-| Diversity vs real | 1.0 | 0.83 | 1.0 | 1.35 | 1.0 |
-| Speed vs real | 1.0 | 0.69 | 1.0 | 1.93 | 1.0 |
-| Jerk vs real | 1.0 | 0.57 | 1.0 | 2.81 | 1.0 |
-| Elbow angle W1 (deg) | low | 18.9 | 0 | 5.3 | 0 |
-| Bone-length CV | ≈ real | 0.353 | 0.193 | 0.368 | 0.197 |
-| Wrist-hand gap | ≈ real | 0.064 | 0.038 | 0.055 | 0.031 |
-
-**Reading it honestly.**
-
-1. **Adding 60 signs did not cost the original ones.** On the 37 testable
-   WLPSL signs, TSTR is 0.30 against a 0.41 ceiling: GAN v2 managed 0.29 on
-   a 49-way task, GAN v3 matches it on a 109-way task. Not a controlled
-   comparison (no v2 checkpoint here; the loader changed). EVALUATION.md §7.
-2. **The new-sign test is not independent.** AI takes sit 3× closer to their
-   real V5 recording (DTW 0.046) than one real signer sits to another
-   (0.138). They were almost certainly generated from V5 itself. Read 0.84 /
-   0.91 as "reproduces the reference recording", an upper bound, until real
-   signers record these signs. EVALUATION.md §4.
-3. **Two motion styles, one generator.** The dictionary-style clips move ~4×
-   slower and ~8× smoother than WLPSL. GAN v3 is too calm on WLPSL (speed
-   0.69) and too lively on the new signs (1.93). Style conditioning or
-   One-Euro smoothing of new-sign output is the next fix. EVALUATION.md §5.
-4. Recognition above real (0.70 vs 0.41) is shared-signer bias, as in 2b.
-   Never quote it without TSTR beside it.
-5. Weakest signs: FUTURE (0.00) and DRINK (0.10) in WLPSL; MORNING (0.33) in
-   the new set. NOW is recognised despite its sparse hand data.
-
-## Stage 2e — GAN v4: style embedding and limb-length matching
-
-Full comparison: [EVALUATION.md §9](EVALUATION.md#9-gan-v4-versus-gan-v3).
-**v4 is the recommended checkpoint.**
-
-```
-python -m model.train_gan --iters 6000 --accel --mbstd --ms 1.0 --style --bone 3.0 \
-    --labels dataset/sign_labels.csv dataset/sign_labels_ai.csv \
-    --provenance dataset/ai_takes_provenance.csv \
-    --out checkpoints/gan_v4.pt --history outputs/train_history_gan_v4.json
-python -m model.evaluate_vocab --ckpt checkpoints/gan_v4.pt --out outputs/eval_vocab_v4
-python -m scripts.compare_vocab_runs --runs outputs/eval_vocab outputs/eval_vocab_v4 --names gan_v3 gan_v4
-python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative --ckpt checkpoints/gan_v4.pt
-```
-
-GAN v3 plus two opt-in changes, aimed at the two weaknesses its evaluation
-measured:
-
-- **`--style`**: a recording-style embedding (WLPSL vs dictionary) shared
-  across glosses, in the generator and as a critic projection.
-- **`--bone W`**: the generator matches the real clips' bone-length
-  variation. The target is real variation, not zero, because of
-  foreshortening (the reason a constant-length penalty was rejected earlier).
-
-| Metric | Subset | v3 | v4 | Real |
-| --- | --- | --- | --- | --- |
-| Bone-length CV | WLPSL | 0.353 | **0.258** | 0.193 |
-| Bone-length CV | new | 0.368 | **0.242** | 0.197 |
-| Speed vs real | new | 1.93 | **1.42** | 1.0 |
-| Jerk vs real | new | 2.81 | **1.67** | 1.0 |
-| Speed vs real | WLPSL | 0.69 | 0.73 | 1.0 |
-| TSTR top-1 | WLPSL | 0.296 | 0.300 | 0.41 |
-| DTW error | new | 0.083 | **0.077** | — |
-
-1. **Limb stretching cut by 60–74%** (excess over real) on both subsets,
-   with recognition unchanged.
-2. **New signs much calmer** and closer to their real recordings, but still
-   ~1.4× too fast.
-3. **WLPSL signs are still too calm (0.73).** Not fixed.
-4. One training seed per model. The 28-of-40 metric win count includes
-   many third-decimal differences, so quote the table, not the count.
-
-**CPU training stalls.** The v4 run slowed ~25× three times, for up to an hour
-each, while still using ~5 cores. This is probably threads spin-waiting
-(unconfirmed). For long CPU runs, try `OMP_WAIT_POLICY=PASSIVE` and
-`--threads 4`, and stay on mains power.
+Training notes: GAN critic sees accelerations (`--accel`) and a minibatch-std
+feature (`--mbstd`) against over-smoothing and mode collapse; `--ms` is the
+mode-seeking regulariser; `--bone` matches real bone-length variation. The
+final EMA generator is kept: there is no held-out loss to select on, and
+selecting on a P5 metric would tune on the test signer. For long CPU runs set
+`OMP_WAIT_POLICY=PASSIVE`.
 
 ## Stage 3 — stitching and smoothing
 
@@ -407,7 +157,8 @@ python -m pipeline.run --text "..." --stitch bonespace --smooth one_euro
 ```
 
 Four assembly methods, compared on all 60 reference sentences against the
-statistics of real isolated clips:
+statistics of real isolated clips. *Numbers below are from the earlier
+52-sign lexicon; re-run `scripts.compare_stitching` on the rebuilt lexicon.*
 
 | Method | Smoothing | Transition bone CV | Jerk | Hand travel |
 | --- | --- | --- | --- | --- |
@@ -499,8 +250,8 @@ Arm segments have constant 3D length by construction.
 - **It is a mannequin, not a character.** Bones are placed from positions,
   not driven by a rig, so there is no skin deformation. A rigged VRM
   character is step 6.
-- **Fingers are only as good as the hand data.** Many new signs have sparse
-  hand detection (EVALUATION.md §5), and a never-detected hand collapses to
+- **Fingers are only as good as the hand data.** In many new signs the
+  non-dominant hand is rarely detected, and a never-detected hand collapses to
   a point and is hidden.
 - **Non-manual markers are captions only.** The face points move, but brow
   raise and headshake are not animated.
@@ -524,9 +275,6 @@ of the sign set, not of the software:
 | Numerals | Digits must be fingerspelled |
 | Past time reference | FUTURE exists (S33) but nothing for past. Past tense is dropped |
 
-Three further signs have no usable clip at all because of missing hand data, so
-the working lexicon is **49 glosses, not 52**: BABY (S7), BANK (S8), CHILDREN (S14).
-
 **Update — the extended vocabulary closes most of these gaps, in both stages:**
 I, WE and HE-SHE (pronouns), NO (negation), WHAT, WHEN, WHO and HOW
 (questions), and TODAY, NOW, MORNING and EVENING (time). Still missing:
@@ -546,14 +294,14 @@ interpreter confirms PSL drops the pronoun.
 
 ```
 python -m scripts.build_vocabulary          # regenerates dataset/vocabulary.csv
-python -m pytest -q tests                   # 30 tests, 20 for the new signs
-python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative --ckpt checkpoints/gan_v3.pt
+python -m pytest -q tests
+python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative --ckpt checkpoints/gan.pt
 ```
 
 All 60 new signs are reachable from Urdu text: 90 new surface forms in
-`scripts/build_vocabulary.py` (`LOOKUP_NEW`), marked `verified=AI_SET` in
+`scripts/build_vocabulary.py` (`LOOKUP_NEW`), marked `verified=AUTHOR` in
 `dataset/vocabulary.csv` so they are never confused with the paper's 52.
-The original 77 entries and `sign_labels.csv` are unchanged, and the 60
+The original 77 entries are unchanged, and the 60
 reference sentences still score 1.000 (none of them uses a new word, so
 this is a regression check, not new evidence).
 
@@ -603,9 +351,6 @@ without seeing system output) is what turns this into a result.
   there is no YESTERDAY sign.
 - Imperative detection is heuristic, not parsed: last verb ending plus no
   auxiliary.
-- 109 usable glosses (49 WLPSL + 60 extended). Everything outside them is
+- 112 glosses (52 WLPSL + 60 extended). Everything outside them is
   fingerspelled.
-- The default `--engine lexicon` path (`pose/build_lexicon.py`) still covers
-  only the WLPSL signs; use `--engine generative --ckpt checkpoints/gan_v3.pt`
-  for sentences with the new signs.
 - Stage 3 is naive cross-fade concatenation, not real stitching. Linear blending of joint positions ignores limb length, so elbows drift during transitions.

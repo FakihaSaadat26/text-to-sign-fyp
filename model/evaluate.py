@@ -87,7 +87,7 @@ def accuracy(net, X, y):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="checkpoints/cvae.pt")
+    ap.add_argument("--ckpt", default="checkpoints/gan.pt")
     ap.add_argument("--out", default="outputs")
     ap.add_argument("--samples", type=int, default=4)
     args = ap.parse_args()

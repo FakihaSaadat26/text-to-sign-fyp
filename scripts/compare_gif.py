@@ -28,21 +28,16 @@ def main():
     ap.add_argument("--size", type=int, default=300)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default=None)
-    ap.add_argument("--labels", nargs="+", default=["dataset/sign_labels.csv"],
-                    help="add dataset/sign_labels_ai.csv for the new signs")
-    ap.add_argument("--provenance", default=None,
-                    help="dataset/ai_takes_provenance.csv for the new signs")
+    ap.add_argument("--labels", nargs="+", default=["dataset/sign_labels.csv"])
     args = ap.parse_args()
 
-    data = MotionData(test_signers=("P5",), labels=args.labels,
-                      provenance=args.provenance)
+    data = MotionData(test_signers=("P5",), labels=args.labels)
     gi = data.glosses.index(args.gloss)
     test = np.where(data.test_mask & (data.y == gi))[0]
     real = data.X[test[0]]
     dur = float(data.dur[test[0]])
 
-    who = ("Real V5 (dictionary)" if data.source[test[0]] == "ai"
-           else "Real (P5, unseen)")
+    who = "Real (P5, unseen)"
     panels = [(who, real)]
     for name, path in zip(args.names, args.ckpts):
         panels.append((name, MotionGenerator(path).sample(

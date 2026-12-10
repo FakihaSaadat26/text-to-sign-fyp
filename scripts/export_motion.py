@@ -161,7 +161,7 @@ def main():
     ap.add_argument("--text", nargs="*", default=[])
     ap.add_argument("--demo", action="store_true",
                     help="export the built-in demo sentences")
-    ap.add_argument("--ckpt", default="checkpoints/gan_v4.pt")
+    ap.add_argument("--ckpt", default="checkpoints/gan.pt")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--smooth", default="one_euro",
                     choices=["none", "one_euro", "savgol"])

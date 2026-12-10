@@ -120,8 +120,9 @@ def test_every_new_sign_is_reachable():
     """All 60 new glosses appear in the lexicon with a sign id."""
     import csv
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    with open(os.path.join(root, "dataset", "sign_labels_ai.csv"),
+    with open(os.path.join(root, "dataset", "sign_labels.csv"),
               encoding="utf-8-sig") as f:
-        new = {r["gloss_id"] for r in csv.DictReader(f)}
+        new = {r["gloss_id"] for r in csv.DictReader(f)
+               if int(r["sign_id"][1:]) > 52}
     assert len(new) == 60
     assert new <= t.lex.inventory()

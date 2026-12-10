@@ -3,14 +3,12 @@
 
     python -m model.train_gan --iters 6000 --out checkpoints/gan.pt
 
-Full 109-gloss vocabulary (WLPSL + the 60 extended signs S53-S112):
+Full 112-sign vocabulary, five human signers, P1-P4 train / P5 held out:
 
-    python -m model.train_gan --iters 6000 --accel --mbstd --ms 1.0         --labels dataset/sign_labels.csv dataset/sign_labels_ai.csv         --provenance dataset/ai_takes_provenance.csv --out checkpoints/gan_v3.pt
+    python -m model.train_gan --iters 6000 --accel --mbstd --ms 1.0 --bone 1.0         --out checkpoints/gan.pt
 
-GAN v4 = the v3 command plus --style --bone 1.0 (see model/gan.py).
-
-Same data, same split (P5 held out), same refined joint set, same augmentation
-and same joint weighting (body depth ignored) as the v2 CVAE, so the two are directly comparable.
+Same data, same split, refined joint set, augmentation and joint weighting
+(body depth ignored) as the CVAE, so the two are directly comparable.
 
 Checkpoint selection. A GAN has no held-out loss to select on, and selecting
 by a held-out METRIC would tune on the test signer. So the final iterate is
@@ -66,16 +64,11 @@ def main():
                     help="v2: minibatch-std critic feature (anti mode collapse)")
     ap.add_argument("--ms", type=float, default=0.0,
                     help="v2: mode-seeking regulariser weight (Mao et al. 2019)")
-    ap.add_argument("--style", action="store_true",
-                    help="v4: recording-style embedding (WLPSL vs dictionary) "
-                         "in generator and critic")
     ap.add_argument("--bone", type=float, default=0.0,
                     help="v4: weight of bone-length variation matching")
     ap.add_argument("--test-signers", default="P5")
     ap.add_argument("--labels", nargs="+", default=["dataset/sign_labels.csv"],
                     help="one or more sign-label CSVs")
-    ap.add_argument("--provenance", default=None,
-                    help="clip-level split for the extended vocabulary")
     ap.add_argument("--pose-dir", default="data/pose")
     ap.add_argument("--threads", type=int, default=0,
                     help="torch CPU threads (0 = torch default)")
@@ -97,7 +90,7 @@ def main():
     joints = joint_set(args.joints)
     data = MotionData(pose_dir=args.pose_dir, labels=args.labels,
                       test_signers=tuple(args.test_signers.split(",")),
-                      joints=joints, provenance=args.provenance)
+                      joints=joints)
     print(json.dumps(data.summary(), indent=1))
     in_dim = data.n_joints * 3
     anat = Anatomy(data.mean, data.std,
@@ -109,20 +102,9 @@ def main():
     dtr_n = ((dtr - data.dur_mean) / data.dur_std).astype(np.float32)
     n_gloss = len(data.glosses)
 
-    # Style of each gloss: 1 if its training clips are dictionary-style (the
-    # extended vocabulary), else 0. Every gloss has exactly one style.
-    gloss_style = None
-    if args.style:
-        gloss_style = [int((data.source[data.train_mask & (data.y == gi)]
-                            == "ai").any()) for gi in range(n_gloss)]
-        print(f"style: {sum(gloss_style)} dictionary-style glosses, "
-              f"{n_gloss - sum(gloss_style)} WLPSL")
-    G = MotionGenerator(n_gloss, args.latent, SEQ_LEN, in_dim,
-                        n_style=2 if args.style else 0)
-    if args.style:
-        G.dec.gloss_style.copy_(torch.as_tensor(gloss_style))
+    G = MotionGenerator(n_gloss, args.latent, SEQ_LEN, in_dim)
     D = Critic(n_gloss, in_dim, anat, hidden=args.critic_hidden, seq_len=SEQ_LEN,
-               accel=args.accel, mbstd=args.mbstd, gloss_style=gloss_style)
+               accel=args.accel, mbstd=args.mbstd)
     G_ema = copy.deepcopy(G).eval()
     for p in G_ema.parameters():
         p.requires_grad_(False)
@@ -149,16 +131,13 @@ def main():
             "dur_mean": data.dur_mean, "dur_std": data.dur_std,
             "test_signers": args.test_signers,
             "labels": args.labels,
-            "provenance": args.provenance,
             "kind": "gan",
             "joints": joints,
             "in_dim": in_dim,
             "rest_pose": data.rest_pose,
             "weighted": not args.uniform,
             "select": "final-ema",
-            "n_style": 2 if args.style else 0,
-            "gloss_style": gloss_style,
-            "gan_v4": {"style": args.style, "bone": args.bone},
+            "bone": args.bone,
             "gan_v2": {"accel": args.accel, "mbstd": args.mbstd, "ms": args.ms,
                        "iters": args.iters, "iters_done": done[0]},
         }, path)

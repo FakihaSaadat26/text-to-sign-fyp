@@ -137,10 +137,11 @@ LOOKUP = [
 
 
 # --- extended vocabulary (S53-S112) ------------------------------------------
-# Sign ids, English and gloss ids come from dataset/sign_labels_ai.csv, which
-# ships with PSL_Pose and is NOT rewritten here. The surface forms below are
-# authored for this project and are unverified by a signer: they are marked
-# verified=AI_SET so they can be told apart from the paper's 52.
+# Sign ids, Urdu, English and gloss ids for S53-S112 are kept in
+# dataset/sign_labels.csv (rows after S52), recorded by the same five signers
+# as the paper's 52. The surface forms below are authored for this project and
+# are unverified by a signer: they are marked verified=AUTHOR so they can be
+# told apart from the paper's 52.
 #
 # Collisions resolved here, each a deliberate choice worth defending:
 #   پاس   stays PASS (exam). NEAR is نزدیک / قریب only; کے پاس is a
@@ -233,13 +234,13 @@ POS_NEW = {
 
 
 def load_new_signs():
-    """(sign_id, urdu, english, gloss_id) rows from sign_labels_ai.csv."""
-    path = os.path.join(ROOT, "dataset", "sign_labels_ai.csv")
+    """(sign_id, urdu, english, gloss_id) rows for S53+ from sign_labels.csv."""
+    path = os.path.join(ROOT, "dataset", "sign_labels.csv")
     if not os.path.exists(path):
         return []
     with open(path, encoding="utf-8-sig") as f:
         return [(r["sign_id"], r["urdu"], r["english"], r["gloss_id"])
-                for r in csv.DictReader(f)]
+                for r in csv.DictReader(f) if int(r["sign_id"][1:]) > 52]
 
 
 POS = {
@@ -261,6 +262,7 @@ POS_OF.update({g: p for p, gs in POS_NEW.items() for g in gs})
 def main():
     sign_by_gloss = {g: s for s, u, e, g in SIGNS}
     eng_by_gloss = {g: e for s, u, e, g in SIGNS}
+    new = load_new_signs()        # read before sign_labels.csv is rewritten
 
     # clip counts from the converted manifest, if present
     counts = {}
@@ -275,7 +277,7 @@ def main():
         w = csv.writer(f)
         w.writerow(["sign_id", "urdu", "english", "gloss_id",
                     "num_clips", "status"])
-        for sid, urdu, eng, gid in SIGNS:
+        for sid, urdu, eng, gid in list(SIGNS) + new:
             w.writerow([sid, urdu, eng, gid, counts.get(sid, 0), "LABELLED"])
 
     with open(os.path.join(ROOT, "dataset", "vocabulary.csv"),
@@ -286,7 +288,6 @@ def main():
         for surface, mt, gid in LOOKUP:
             w.writerow([surface, mt, gid, eng_by_gloss[gid],
                         POS_OF.get(gid, ""), sign_by_gloss[gid], "PAPER"])
-        new = load_new_signs()
         new_sign = {g: s for s, u, e, g in new}
         new_eng = {g: e for s, u, e, g in new}
         if new:
@@ -294,14 +295,14 @@ def main():
             assert not missing, f"new signs with no surface form: {missing}"
             for surface, mt, gid in LOOKUP_NEW:
                 w.writerow([surface, mt, gid, new_eng[gid], POS_OF[gid],
-                            new_sign[gid], "AI_SET"])
+                            new_sign[gid], "AUTHOR"])
 
-    print(f"sign_labels.csv  : 52 signs, all LABELLED")
+    print(f"sign_labels.csv  : {52 + len(new)} signs, all LABELLED")
     print(f"vocabulary.csv   : {len(LOOKUP)} lookup entries -> "
           f"{len({g for _, _, g in LOOKUP})} glosses (paper)")
     if new:
         print(f"                 + {len(LOOKUP_NEW)} entries -> "
-              f"{len({g for _, _, g in LOOKUP_NEW})} glosses (extended, AI_SET)")
+              f"{len({g for _, _, g in LOOKUP_NEW})} glosses (extended, AUTHOR)")
 
     # --- what the inventory cannot express -------------------------------
     gl = {g for _, u, e, g in SIGNS} | set(new_sign)

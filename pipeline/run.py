@@ -79,7 +79,7 @@ def main():
                     choices=["lexicon", "generative"],
                     help="lexicon = retrieval from medoid clips; "
                          "generative = sample from the trained motion CVAE")
-    ap.add_argument("--ckpt", default="checkpoints/cvae.pt")
+    ap.add_argument("--ckpt", default="checkpoints/gan.pt")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--stitch", default="bonespace",
                     choices=["concat", "crossfade", "bonespace"])

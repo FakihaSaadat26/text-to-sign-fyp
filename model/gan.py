@@ -42,14 +42,8 @@ targets a failure the v1 comparison measured:
   * Mode-seeking regulariser in train_gan.py (Mao et al. 2019): the generator
     is rewarded for mapping distant latents to distant motions.
 
-GAN v4 additions (opt-in), for the two weaknesses EVALUATION.md measured on
-GAN v3 trained over the 109-sign vocabulary:
-  * n_style=2: a recording-style embedding shared across glosses, in the
-    generator (cvae.Decoder) and as a second projection term in the critic.
-    v3 carried WLPSL's livelier motion into the calm dictionary-style signs
-    (speed 1.9x, jerk 2.8x of real) and the reverse (WLPSL speed 0.69x).
-  * Bone-length variation matching in train_gan.py (Anatomy.bone_cv). Limbs
-    varied 1.8x more than real. The target is the REAL variation, not zero:
+Optional bone-length variation matching (--bone, Anatomy.bone_cv): earlier
+runs showed limbs varying ~1.8x more than real. The target is the REAL variation, not zero:
     2D bone lengths legitimately change under foreshortening, which is why a
     constant-length penalty was rejected earlier (see losses.py).
 """
@@ -63,11 +57,10 @@ class MotionGenerator(nn.Module):
     """Same network as MotionCVAE.dec, exposed with the same .dec interface so
     model/generate.py (sampling, latent stitching) works unchanged."""
 
-    def __init__(self, n_gloss, latent=32, seq_len=48, in_dim=225, n_style=0):
+    def __init__(self, n_gloss, latent=32, seq_len=48, in_dim=225):
         super().__init__()
         self.latent = latent
-        self.dec = Decoder(n_gloss, latent, seq_len=seq_len, in_dim=in_dim,
-                           n_style=n_style)
+        self.dec = Decoder(n_gloss, latent, seq_len=seq_len, in_dim=in_dim)
 
     def forward(self, z, g, d):
         return self.dec(z, g, d)
@@ -86,7 +79,7 @@ class MotionGenerator(nn.Module):
 
 class Critic(nn.Module):
     def __init__(self, n_gloss, in_dim, anat, hidden=256, seq_len=48,
-                 accel=False, mbstd=False, gloss_style=None):
+                 accel=False, mbstd=False):
         super().__init__()
         self.anat = anat
         self.accel, self.mbstd = accel, mbstd
@@ -102,13 +95,6 @@ class Critic(nn.Module):
                                 nn.LeakyReLU(0.2))
         self.out = nn.Linear(hidden, 1)
         self.proj = nn.Embedding(n_gloss, hidden)
-        # v4: style projection, shared by every gloss of that style
-        self.n_style = 0
-        if gloss_style is not None:
-            gs = torch.as_tensor(gloss_style, dtype=torch.long)
-            self.n_style = int(gs.max()) + 1
-            self.register_buffer("gloss_style", gs)
-            self.style_proj = nn.Embedding(self.n_style, hidden)
 
     def forward(self, x, g, d):
         B, T, _ = x.shape
@@ -136,8 +122,6 @@ class Critic(nn.Module):
         h = h.transpose(1, 2)
         h = self.fc(self.net(h).flatten(1))
         out = self.out(h).squeeze(1) + (self.proj(g) * h).sum(1)
-        if self.n_style:
-            out = out + (self.style_proj(self.gloss_style[g]) * h).sum(1)
         return out
 
 
