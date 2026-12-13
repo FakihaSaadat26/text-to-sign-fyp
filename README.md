@@ -178,7 +178,8 @@ python -m scripts.compare_stitching
 python -m pipeline.run --text "..." --stitch bonespace --smooth one_euro
 ```
 
-Four assembly methods; three are compared here, on the 60 reference sentences,
+Four assembly methods; three are compared here, on the 57 of 60 reference
+sentences that have at least two signs to join,
 against the isolated clips of the signs those sentences use. None of the
 sentences uses an extended sign (S53–S112), so stitching between the two sets is
 untested. Full table: `outputs/stitching_comparison.csv`.
