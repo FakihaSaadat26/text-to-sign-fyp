@@ -22,7 +22,7 @@ from .joints import joint_set, coord_weights, arm_triplets, attach_pairs
 from .losses import Anatomy
 
 
-def augment(x, dur, rng):
+def augment(x, dur, rng, xy_only=False):
     """Time-warp and scale-jitter. Never mirror.
 
     Mirroring is the obvious augmentation for pose data and is WRONG here.
@@ -30,6 +30,12 @@ def augment(x, dur, rng):
     one-handed sign changes which hand is dominant, and for some signs changes
     the meaning outright. This is worth stating in the report, because
     mirroring is a default in most pose-augmentation code.
+
+    xy_only: translate x and y only. Required when augmenting PHYSICAL
+    coordinates (GAN v6 --aug-raw): hand z is relative to the hand root, so
+    the root's z is identically 0 (std ~1e-6), and a 0.02 shift there becomes
+    ~12,000 standard deviations after standardisation, which the critic spots
+    trivially. Off by default so v5 and the CVAE stay reproducible.
     """
     B, T, J, C = x.shape
     out = x.copy()
@@ -38,6 +44,8 @@ def augment(x, dur, rng):
     out = out * s
     # small translation
     t = rng.normal(0, 0.02, size=(B, 1, J if False else 1, C)).astype(np.float32)
+    if xy_only:
+        t[..., 2:] = 0.0
     out = out + t
     # time warp: resample with a randomly shifted grid
     warped = np.empty_like(out)

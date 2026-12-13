@@ -22,6 +22,14 @@ Raw keypoints go in `data/raw/PSL_Pose/` (git-ignored); convert into
 `data/pose/`. Labels for all **112 signs** are in `dataset/sign_labels.csv`.
 In total: 2,779 sequences.
 
+**Known data defect: the 60 extended signs are stretched vertically.** Raw
+keypoints are normalised separately by image width and height, and the
+extended signs appear to come from widescreen video. Body widths agree between
+the two sets, but the median torso height is 2.1–2.5 shoulder widths in S53–S112
+against 1.2–1.4 in S1–S52, for every signer (about 1.75×, close to 16/9). The
+converter does not correct this, so every current checkpoint was trained on it.
+See [EVALUATION.md](EVALUATION.md), section 5.
+
 ## Read this before quoting any number
 
 The evaluation results in `outputs/` are **development metrics, not research
@@ -112,9 +120,10 @@ sequence (48 frames, refined joint set). Trained signer-independent on the
 full 112-sign, five-signer dataset: **P1–P4 train, P5 held out.**
 
 ```
-python -m model.train_gan --iters 6000 --accel --mbstd --ms 1.0 --bone 1.0     --out checkpoints/gan.pt                      # ~4-5 h on 4 CPU threads
-python -m model.compare --ckpts checkpoints/gan.pt --names GAN
-python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative --ckpt checkpoints/gan.pt
+# v6b, the current model; ~4.3 h on 4 CPU threads. Add --resume after an interruption.
+python -m model.train_gan --iters 12000 --accel --mbstd --ms 1.0 --bone 3 --aug-raw --out checkpoints/gan_v6b.pt --history outputs/train_history_gan_v6b.json
+python -m model.compare --ckpts checkpoints/gan.pt checkpoints/gan_v6.pt checkpoints/gan_v6b.pt --names v5 v6_b1 v6b_b3 --out outputs/compare_v6
+python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative --ckpt checkpoints/gan_v6b.pt
 ```
 
 | | |
@@ -131,20 +140,26 @@ often out of frame, so requiring both hands would discard most of them.
 **Results** (held-out signer P5, 5 samples per test clip; full table and
 reading in [EVALUATION.md](EVALUATION.md)):
 
-| Metric | GAN | Real P5 |
-| --- | --- | --- |
-| Classifier top-1 / top-5 on generated | 0.417 / 0.783 | 0.542 / 0.816 |
-| FMD (realism) | 2332 | 2154 (signer-gap floor) |
-| DTW error (shoulder widths) | 0.205 | — |
-| Diversity / jerk ratio | 0.79 / 0.85 | 1.0 / 1.0 |
-| Bone-length CV / wrist gap | 0.344 / 0.088 | 0.207 / 0.038 |
+| Metric | v5 | v6b (current) | Real P5 |
+| --- | --- | --- | --- |
+| Classifier top-1 / top-5 on generated | 0.419 / 0.782 | 0.564 / 0.872 | 0.539 / 0.838 |
+| FMD (realism; no measurable change) | 1943 | 1949 | 2098 (signer-gap floor) |
+| DTW error (shoulder widths) | 0.205 | 0.212 | — |
+| Diversity / jerk ratio | 0.79 / 0.85 | 0.90 / 1.02 | 1.0 / 1.0 |
+| Bone-length CV / wrist gap | 0.344 / 0.088 | 0.266 / 0.080 | 0.207 / 0.038 |
+
+Accuracy above the real-P5 figure does not mean better than real signing: the
+generator and the classifier share the same training signers. Each model was
+trained with one seed.
 
 Chance is 0.009 (112 classes). Previous results (49 WLPSL signs plus the
 AI-generated extended set) were removed; they are in git history.
 
 Training notes: GAN critic sees accelerations (`--accel`) and a minibatch-std
 feature (`--mbstd`) against over-smoothing and mode collapse; `--ms` is the
-mode-seeking regulariser; `--bone` matches real bone-length variation. The
+mode-seeking regulariser; `--bone` matches real bone-length variation;
+`--aug-raw` augments in physical units before standardising. Hyperparameters
+are chosen on the training signers only, with `scripts.pilot_gan`. The
 final EMA generator is kept: there is no held-out loss to select on, and
 selecting on a P5 metric would tune on the test signer. For long CPU runs set
 `OMP_WAIT_POLICY=PASSIVE`.
@@ -236,8 +251,10 @@ rebuilt from geometry:
    segment whose 2D projection is shorter is placed at depth
    `sqrt(L² − d²)` toward the camera.
 2. **Stretched segments** (2D longer than the real length, i.e. leftover GAN
-   stretching) are shortened back, and the hand moves with them: 36–60 frames
-   per demo sentence.
+   stretching) are shortened back, and the hand moves with them. This currently
+   affects about half of all arm segments in the demo sentences (v5 and v6b
+   alike), because the fixed lengths come from S1–S52 and the extended signs
+   are vertically stretched (see "The dataset").
 3. **A rest prior** keeps an arm in the body plane while its wrist is at hip
    height. From one view, a hanging arm and a forward-reaching arm can
    project identically.
@@ -295,7 +312,7 @@ interpreter confirms PSL drops the pronoun.
 ```
 python -m scripts.build_vocabulary          # regenerates dataset/vocabulary.csv
 python -m pytest -q tests
-python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative --ckpt checkpoints/gan.pt
+python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative --ckpt checkpoints/gan_v6b.pt
 ```
 
 All 60 new signs are reachable from Urdu text: 90 new surface forms in

@@ -1,0 +1,54 @@
+{
+ "real_P1-P4": {
+  "bone_cv": 0.2159,
+  "wrist": 0.0501,
+  "jerk_ratio": 1.0,
+  "apd_ratio": 1.0,
+  "acc_P4cond": 0.3244
+ },
+ "v5_6k": {
+  "iters": 6000,
+  "bone_w": 1.0,
+  "bone_cv": 0.3376,
+  "wrist": 0.0916,
+  "jerk_ratio": 0.733,
+  "apd_ratio": 0.798,
+  "acc_P4cond": 0.2667
+ },
+ "v6_6k": {
+  "iters": 6001,
+  "bone_w": 1.0,
+  "bone_cv": 0.3352,
+  "wrist": 0.0974,
+  "jerk_ratio": 0.709,
+  "apd_ratio": 0.819,
+  "acc_P4cond": 0.2656
+ },
+ "v6b_6k": {
+  "iters": 6001,
+  "bone_w": 3.0,
+  "bone_cv": 0.2571,
+  "wrist": 0.0965,
+  "jerk_ratio": 0.667,
+  "apd_ratio": 0.815,
+  "acc_P4cond": 0.2567
+ },
+ "v6b_9k": {
+  "iters": 9001,
+  "bone_w": 3.0,
+  "bone_cv": 0.2584,
+  "wrist": 0.0859,
+  "jerk_ratio": 0.837,
+  "apd_ratio": 0.89,
+  "acc_P4cond": 0.3289
+ },
+ "v6b_12k": {
+  "iters": 12000,
+  "bone_w": 3.0,
+  "bone_cv": 0.2556,
+  "wrist": 0.0778,
+  "jerk_ratio": 0.873,
+  "apd_ratio": 0.919,
+  "acc_P4cond": 0.3678
+ }
+}

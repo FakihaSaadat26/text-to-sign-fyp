@@ -1,0 +1,32 @@
+{
+ "sequences": 2544,
+ "glosses": 112,
+ "train": 2026,
+ "test": 518,
+ "train_signers": [
+  "P1",
+  "P2",
+  "P3",
+  "P4"
+ ],
+ "test_signers": [
+  "P5"
+ ],
+ "clips_per_gloss_train": 18.1
+}
+generator 1.13M  critic 0.60M
+  it     0  W 0.0400  gp 0.1448  adv 0.0317  bone 0.1551  1s  eta --
+  it   250  W 175.8334  gp 3.5879  adv 33.6680  bone 0.0980  305s  eta 55m50s
+  it   500  W 183.2335  gp 5.3339  adv 117.1211  bone 0.0799  700s  eta 58m18s
+  it   750  W 171.8876  gp 4.3717  adv 162.4227  bone 0.1052  997s  eta 49m51s
+  it  1000  W 150.2374  gp 4.7924  adv 153.9599  bone 0.1232  1319s  eta 43m57s
+  it  1250  W 126.6478  gp 4.0508  adv 140.2371  bone 0.0878  1708s  eta 39m50s
+  it  1500  W 135.0316  gp 4.7344  adv 178.9281  bone 0.1020  2040s  eta 33m59s
+  it  1750  W 121.4882  gp 3.0997  adv 103.1148  bone 0.0936  2380s  eta 28m19s
+  it  2000  W 118.1152  gp 3.3201  adv 79.6543  bone 0.1054  5777s  eta 48m08s
+  it  2250  W 112.4400  gp 3.5490  adv 118.5155  bone 0.0933  6333s  eta 35m10s
+  it  2500  W 98.5459  gp 2.8813  adv 78.5206  bone 0.1013  6812s  eta 22m42s
+  it  2750  W 99.6542  gp 2.9366  adv 75.9606  bone 0.0874  7133s  eta 10m48s
+  it  2999  W 102.1320  gp 2.8573  adv 94.1368  bone 0.0879  7466s  eta 0m02s
+
+done in 7466s -> checkpoints/pilot/b3.pt

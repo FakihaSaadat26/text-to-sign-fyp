@@ -29,7 +29,7 @@ from .joints import expand_to_full
 
 
 class MotionGenerator:
-    def __init__(self, ckpt_path="checkpoints/gan.pt", device="cpu"):
+    def __init__(self, ckpt_path="checkpoints/gan_v6b.pt", device="cpu"):
         ck = torch.load(ckpt_path, map_location=device, weights_only=False)
         self.glosses = ck["glosses"]
         self.ix = {g: i for i, g in enumerate(self.glosses)}

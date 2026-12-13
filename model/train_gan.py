@@ -5,7 +5,14 @@
 
 Full 112-sign vocabulary, five human signers, P1-P4 train / P5 held out:
 
-    python -m model.train_gan --iters 6000 --accel --mbstd --ms 1.0 --bone 1.0         --out checkpoints/gan.pt
+    python -m model.train_gan --iters 6000 --accel --mbstd --ms 1.0 --bone 1.0 \
+        --out checkpoints/gan.pt                                  # v5
+
+v6 (augmentation in physical units, stronger bone matching, resumable):
+
+    python -m model.train_gan --iters 12000 --accel --mbstd --ms 1.0 \
+        --bone 100 --aug-raw --out checkpoints/gan_v6.pt
+    # after a crash or a --minutes stop, run the same command with --resume
 
 Same data, same split, refined joint set, augmentation and joint weighting
 (body depth ignored) as the CVAE, so the two are directly comparable.
@@ -66,6 +73,14 @@ def main():
                     help="v2: mode-seeking regulariser weight (Mao et al. 2019)")
     ap.add_argument("--bone", type=float, default=0.0,
                     help="v4: weight of bone-length variation matching")
+    ap.add_argument("--aug-raw", action="store_true",
+                    help="v6: augment in physical (shoulder-width) units, THEN "
+                         "standardise. v5 and earlier augmented standardised "
+                         "data, where the scale jitter scales each coordinate "
+                         "about the mean pose and the 0.02 shift is negligible")
+    ap.add_argument("--resume", action="store_true",
+                    help="continue from <out>_state.pt (critic, both "
+                         "generators, optimisers, RNG and history)")
     ap.add_argument("--test-signers", default="P5")
     ap.add_argument("--labels", nargs="+", default=["dataset/sign_labels.csv"],
                     help="one or more sign-label CSVs")
@@ -99,6 +114,7 @@ def main():
                    bones=bone_pairs(joints))
 
     Xtr, ytr, dtr = data.split(True)
+    Xraw = data.X[data.train_mask]          # physical units, for --aug-raw
     dtr_n = ((dtr - data.dur_mean) / data.dur_std).astype(np.float32)
     n_gloss = len(data.glosses)
 
@@ -116,7 +132,11 @@ def main():
 
     def real_batch():
         idx = rng.choice(len(Xtr), args.batch, replace=False)
-        xb, db = augment(Xtr[idx], dtr_n[idx], rng)
+        if args.aug_raw:
+            xb, db = augment(Xraw[idx], dtr_n[idx], rng, xy_only=True)
+            xb = data.norm(xb).astype(np.float32)
+        else:
+            xb, db = augment(Xtr[idx], dtr_n[idx], rng)
         return (torch.from_numpy(xb.reshape(len(idx), SEQ_LEN, -1)),
                 torch.from_numpy(ytr[idx]), torch.from_numpy(db))
 
@@ -138,13 +158,44 @@ def main():
             "weighted": not args.uniform,
             "select": "final-ema",
             "bone": args.bone,
+            "aug_raw": args.aug_raw,
+            "seed": args.seed,
             "gan_v2": {"accel": args.accel, "mbstd": args.mbstd, "ms": args.ms,
                        "iters": args.iters, "iters_done": done[0]},
         }, path)
 
-    hist, t0 = [], time.time()
+    state_path = args.out.replace(".pt", "_state.pt")
+
+    def save_state():
+        """Everything needed to continue training exactly where it stopped."""
+        os.makedirs(os.path.dirname(state_path) or ".", exist_ok=True)
+        tmp = state_path + ".tmp"
+        torch.save({"G": G.state_dict(), "D": D.state_dict(),
+                    "G_ema": G_ema.state_dict(),
+                    "optG": optG.state_dict(), "optD": optD.state_dict(),
+                    "rng": rng.bit_generator.state,
+                    "torch_rng": torch.get_rng_state(),
+                    "hist": hist, "done": done[0],
+                    "elapsed": elapsed0 + time.time() - t0,
+                    "args": vars(args)}, tmp)
+        os.replace(tmp, state_path)      # never leave a half-written state
+
+    hist, start, elapsed0, t0 = [], 0, 0.0, time.time()
     done = [0]
-    for it in range(args.iters):
+    if args.resume:
+        st = torch.load(state_path, weights_only=False)
+        G.load_state_dict(st["G"])
+        D.load_state_dict(st["D"])
+        G_ema.load_state_dict(st["G_ema"])
+        optG.load_state_dict(st["optG"])
+        optD.load_state_dict(st["optD"])
+        rng.bit_generator.state = st["rng"]
+        torch.set_rng_state(st["torch_rng"])
+        hist, start, elapsed0 = st["hist"], st["done"], st["elapsed"]
+        done[0] = start
+        print(f"resumed from {state_path} at it {start}", flush=True)
+    t0 = time.time()
+    for it in range(start, args.iters):
         done[0] = it + 1
         # --- critic ---
         for _ in range(args.n_critic):
@@ -201,19 +252,23 @@ def main():
         if it % 250 == 0 or it == args.iters - 1:
             print(f"  it {it:>5}  W {wdist:.4f}  gp {gp.item():.4f}  "
                   f"adv {adv.item():.4f}  bone {bone.item():.4f}  "
-                  f"{time.time()-t0:.0f}s  eta {_eta(t0, it, args.iters)}",
+                  f"{elapsed0+time.time()-t0:.0f}s  "
+                  f"eta {_eta(t0, it - start, args.iters - start)}",
                   flush=True)
         if args.snapshot_every and it and it % args.snapshot_every == 0:
             save(args.out.replace(".pt", f"_it{it}.pt"))
+            save_state()
         if args.minutes and time.time() - t0 > args.minutes * 60:
+            done[0] = it + 1
             print(f"  time budget reached at it {it}", flush=True)
             break
 
     save(args.out)
+    save_state()
     os.makedirs(os.path.dirname(args.history) or ".", exist_ok=True)
     with open(args.history, "w") as f:
         json.dump(hist, f)
-    print(f"\ndone in {time.time()-t0:.0f}s -> {args.out}")
+    print(f"\ndone in {elapsed0+time.time()-t0:.0f}s -> {args.out}")
 
 
 if __name__ == "__main__":

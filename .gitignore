@@ -4,3 +4,5 @@ checkpoints/
 __pycache__/
 *.pyc
 data/raw/
+outputs/avatar/
+outputs/demo.gif
