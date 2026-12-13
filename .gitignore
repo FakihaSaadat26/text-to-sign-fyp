@@ -1,4 +1,5 @@
 data/pose/
+data/pose_ar/
 data/lexicon/
 checkpoints/
 __pycache__/

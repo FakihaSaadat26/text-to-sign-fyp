@@ -26,8 +26,15 @@ In total: 2,779 sequences.
 keypoints are normalised separately by image width and height, and the
 extended signs appear to come from widescreen video. Body widths agree between
 the two sets, but the median torso height is 2.1–2.5 shoulder widths in S53–S112
-against 1.2–1.4 in S1–S52, for every signer (about 1.75×, close to 16/9). The
-converter does not correct this, so every current checkpoint was trained on it.
+against 1.2–1.4 in S1–S52, for every signer (about 1.78×, i.e. 16/9). In
+addition, about 4% of S1–S52 frames have no detected body and collapsed to a
+point. Both are fixed in `data/pose_ar/`, built with:
+
+```
+python -m pose.convert_psl_pose --src data/raw/PSL_Pose --aspect 16:9 --merge data/pose --out data/pose_ar
+```
+
+Every current checkpoint, including v6b, was trained on the old `data/pose/`.
 See [EVALUATION.md](EVALUATION.md), section 5.
 
 ## Read this before quoting any number

@@ -29,10 +29,14 @@ def main():
     ap.add_argument("--names", nargs="+", required=True)
     ap.add_argument("--k", type=int, default=2, help="samples per train clip")
     ap.add_argument("--out", default="outputs/pilot_gan.json")
+    ap.add_argument("--pose-dir", default="data/pose",
+                    help="real data to score against; use the folder the "
+                         "checkpoints were trained on")
     args = ap.parse_args()
     assert len(args.ckpts) == len(args.names)
 
-    data = MotionData(test_signers=("P5",), joints=REFINED)
+    data = MotionData(pose_dir=args.pose_dir, test_signers=("P5",),
+                      joints=REFINED)
     tr = data.train_mask
     R, y, dur = data.X[tr][..., :2], data.y[tr], data.dur[tr]
     mu, sd = data.mean[..., :2], data.std[..., :2]

@@ -4,8 +4,8 @@ Current model: **v6b**, `checkpoints/gan_v6b.pt`, trained 2026-12-13. Raw
 output: `outputs/compare_v6/`. Figures: `outputs/figures/`. The original v5
 evaluation is kept in `outputs/model_comparison.*`.
 
-**Read section 5 first.** The 60 extended signs are vertically stretched in the
-training data. All results below were obtained on that data.
+**Read section 5 first.** The training data had two defects that have since been
+fixed. All results below were obtained on the defective data.
 
 ## 1. Setup
 
@@ -118,33 +118,44 @@ python -m scripts.plot_gan_results
   was back to normal at the next logged point. The cause was not traced.
 - No metric here proves the output is readable; only a signer can judge that.
 
-## 5. Known data defect: extended signs are vertically stretched
+## 5. Data defects in `data/pose`, fixed in `data/pose_ar`
 
-Found on 2026-12-13, after these runs. Median body proportions in shoulder
-widths, over the five signers:
+Found on 2026-12-13, after these runs. **No checkpoint has been trained on the
+corrected data yet, so the results above are provisional.**
 
-| | S1–S52 | S53–S112 |
-| --- | --- | --- |
-| Ear-to-ear width | 0.38–0.44 | 0.37–0.43 |
-| Torso height | 1.18–1.40 | 2.11–2.47 |
-| Upper-arm length | 0.56–0.72 | 1.24–1.51 |
+### Extended signs vertically stretched
 
-Widths agree and heights differ by about 1.75×, for the same people. The likely
-cause is that raw x and y are normalised by image width and height separately,
-and the extended signs were filmed in widescreen (16/9 = 1.78). The source
-video resolution has not been checked. `pose/convert_psl_pose.py` applies no
-aspect-ratio correction.
+Raw x and y are normalised by image width and height separately, and S53–S112
+come from 16:9 video. Medians in shoulder widths (P1–P5):
 
-Consequences:
+| | S1–S52 | S53–S112 before | S53–S112 corrected |
+| --- | --- | --- | --- |
+| Ear-to-ear width | 0.40 | 0.40 | 0.40 |
+| Torso height | 1.33 | 2.34 | 1.32 |
+| Upper-arm length | 0.65 | 1.30 | 0.76 |
+| Forearm length | 0.62 | 0.89 | 0.53 |
 
-- A sentence that mixes original and extended signs changes body proportions
-  between signs.
-- The avatar's fixed arm lengths come from S1–S52, so about half of all arm
-  segments are shortened on export.
-- Body shape reveals which set a sign belongs to, which may make the
-  classification task easier than it should be, for real and generated clips
-  alike.
+The 16:9 figure is inferred, not read from the videos. Two independent checks
+support it. Torso height relative to the same signer's S1–S52 clips is 1.78×.
+And the vertical factor that makes palm size independent of hand orientation is
+0.53–0.58 for S53–S112 (9/16 = 0.5625), against 0.91–1.00 for S1–S52 (P4 is an
+outlier at 0.76).
 
-The fix is to correct the aspect ratio in the converter, regenerate `data/pose`,
-retrain, and repeat this evaluation. The numbers above should be treated as
-provisional until then.
+After correction two signs still have tall torsos, WAIT (1.65×) and FAR
+(1.28×). Their shoulder width is below the signer's usual value for most
+signers, which is consistent with turning the body. Not checked on video.
+
+Figure: `outputs/figures/aspect_fix.png`.
+
+### Missing bodies
+
+3.8% of S1–S52 frames, in 319 clips, have no detected body. The converter
+filled such gaps for hands but not for the body, so the skeleton jumped to the
+origin and back. These frames are now interpolated, and clips missing the body
+in more than half of their frames are dropped (4 training clips; the P5 test
+set is unchanged at 518). The raw S1–S52 files were not available, so the hands
+in these frames had to be interpolated too.
+
+This may contribute to the excess torso speed of the generated motion. The
+ratio of torso speed in training to P5 clips falls from 1.79 to 1.61, so most
+of the gap remains.
