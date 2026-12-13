@@ -4,8 +4,8 @@
     python -m scripts.export_motion --text "میں کل ڈاکٹر کے پاس جاؤں گا"
     python -m scripts.export_motion --demo            # the built-in demo set
 
-Urdu -> gloss (stage 1) -> motion (GAN, stage 2, latent stitching) -> One-Euro
-smoothing (stage 3) -> depth recovery -> JSON. scripts/build_avatar.py then
+Urdu -> gloss (stage 1) -> motion (GAN, stage 2) -> low-pass, rigid hands and
+bone-space joins (stage 3, model/generate.py: sentence) -> depth recovery -> JSON. scripts/build_avatar.py then
 bundles the JSON into avatar/viewer.html as one offline HTML file.
 
 Depth recovery, and why it is needed. Body-landmark depth in this data is
@@ -40,7 +40,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from text2gloss.translate import Translator          # noqa: E402
 from model.generate import MotionGenerator           # noqa: E402
-from pose.smooth import smooth                       # noqa: E402
+from pose.polish import lowpass                      # noqa: E402
 
 FPS = 25
 # (parent, child) arm segments in the 75-joint layout, root to tip
@@ -63,6 +63,10 @@ ARM_LENGTH = {0: 0.885, 1: 0.855}           # 0 = upper arm, 1 = forearm
 # in the body plane; forward depth fades in over REST_BAND (fraction of the
 # hip-to-shoulder height) as the hand rises into the signing space.
 REST_BAND = 0.45
+# sqrt(L^2 - d^2) is infinitely steep at d = L, so a tiny change in a nearly
+# extended arm becomes a large jump in depth. Depth is therefore smoothed more
+# than x and y are.
+DEPTH_CUTOFF_HZ = 1.5
 
 DEMO = [
     ("میں کل ڈاکٹر کے پاس جاؤں گا", "I will go to the doctor tomorrow"),
@@ -117,6 +121,7 @@ def recover_depth(seq_img, seq_raw):
         for k, (parent, child) in enumerate(chain):
             d = np.linalg.norm(out[:, child, :2] - out[:, parent, :2], axis=1)
             dz = np.sqrt(np.clip(ARM_LENGTH[k] ** 2 - d ** 2, 0.0, None)) * w
+            dz = lowpass(dz, DEPTH_CUTOFF_HZ)
             out[:, child, 2] = out[:, parent, 2] + dz      # toward the viewer
     lengths["stretched_frames_clamped"] = stretched
     for root, wrist in HAND_ROOTS:
@@ -126,25 +131,20 @@ def recover_depth(seq_img, seq_raw):
     return out, lengths
 
 
-def export_sentence(tr, gen, urdu, english="", seed=0, transition=8,
-                    smoothing="one_euro"):
+def export_sentence(tr, gen, urdu, english="", seed=0):
     tokens, ctx = tr.translate(urdu)
-    signed = [t.gloss_id for t in tokens if gen.has(t.gloss_id)]
+    known = [t for t in tokens if gen.has(t.gloss_id)]
+    signed = [t.gloss_id for t in known]
     missing = [t.gloss_id for t in tokens if not gen.has(t.gloss_id)]
     if not signed:
         raise ValueError(f"nothing signable in: {urdu}")
-    raw = gen.stitch(signed, transition=transition, seed=seed)
-    raw = smooth(raw, method=smoothing)
+    raw, spans = gen.sentence(signed, [t.duration_hint for t in known],
+                              seed=seed)
     pos, lengths = recover_depth(to_viewer_axes(raw), raw)
 
-    # caption timing: each sign is one seq_len clip, joined by `transition`
-    # bridge frames (model/generate.py: stitch)
-    T = gen.seq_len
-    segments = [{"gloss": g, "start": k * (T + transition),
-                 "end": k * (T + transition) + T,
+    segments = [{"gloss": tok.gloss_id, "start": a, "end": b,
                  "nmm": sorted(set(tok.nmm))}
-                for k, (g, tok) in enumerate(
-                    zip(signed, [t for t in tokens if gen.has(t.gloss_id)]))]
+                for tok, (a, b) in zip(known, spans)]
     return {
         "urdu": urdu, "english": english,
         "gloss": " ".join(t.gloss_id for t in tokens),
@@ -163,8 +163,6 @@ def main():
                     help="export the built-in demo sentences")
     ap.add_argument("--ckpt", default="checkpoints/gan_v7_s0.pt")
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--smooth", default="one_euro",
-                    choices=["none", "one_euro", "savgol"])
     ap.add_argument("--out", default="outputs/avatar/motion.json")
     args = ap.parse_args()
 
@@ -174,8 +172,7 @@ def main():
     tr, gen = Translator(), MotionGenerator(args.ckpt)
     sentences = []
     for urdu, eng in items:
-        s = export_sentence(tr, gen, urdu, eng, seed=args.seed,
-                            smoothing=args.smooth)
+        s = export_sentence(tr, gen, urdu, eng, seed=args.seed)
         sentences.append(s)
         print(f"{s['gloss']:<32} {s['frames']:>4} frames"
               + (f"  missing: {' '.join(s['missing'])}" if s['missing'] else ""))

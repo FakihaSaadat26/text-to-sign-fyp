@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Inference with the trained motion CVAE, including latent-space stitching.
 
-Two things the lexicon cannot do:
+Three entry points:
 
   sample()     draws a fresh execution of a sign each time, so a sign repeated
                in a sentence is not the identical clip replayed.
@@ -11,8 +11,12 @@ Two things the lexicon cannot do:
                signs' latent codes, so every intermediate frame is a pose the
                decoder considers plausible.
 
-The second is the point of having trained a model at all, and it is the part to
-write up.
+               Kept for comparison only: it plays every sign in 1.9 s instead
+               of its real ~3.6 s, and the wrists jump 3-5x a normal frame step
+               where the bridge meets a clip.
+  sentence()   what the demo and the avatar use: each sign is sampled at its
+               typical real duration, played at that speed, low-passed, trimmed
+               of its rest pose, and joined in bone space (pose/stitch.py).
 
 Works with any checkpoint: the v1 CVAE (75 joints), the v2 CVAE or the GAN
 (refined 61 joints, see model/joints.py). Refined outputs are expanded back to
@@ -26,6 +30,10 @@ import torch
 from .cvae import MotionCVAE
 from .gan import MotionGenerator as GANGenerator
 from .joints import expand_to_full
+from pose.build_lexicon import trim_rest
+from pose.polish import (FPS, load_priors, lowpass, rigid_hands,
+                         steady_torso)
+from pose.stitch import stitch as join, apply_duration
 
 
 class MotionGenerator:
@@ -76,6 +84,32 @@ class MotionGenerator:
         with torch.no_grad():
             out = self.model.dec(z, g, d).numpy()
         return self._denorm(out)[0]
+
+    def sentence(self, gloss_ids, scales=None, temperature=0.7, seed=0):
+        """Assemble a sentence at real signing speed.
+
+        Returns (sequence, [(start, end), ...]) with one span per sign.
+        `scales` are optional per-sign duration factors (timing hints).
+        """
+        pri = load_priors()
+        rng = np.random.default_rng(seed)
+        clips = []
+        for gid, k in zip(gloss_ids, scales or [1.0] * len(gloss_ids)):
+            dur = pri["duration_s"].get(gid, self.dur_mean)
+            z, g, d = self._latent_for(gid, dur, temperature, rng)
+            with torch.no_grad():
+                clip = self._denorm(self.model.dec(z, g, d).numpy())[0]
+            clip = apply_duration(clip, dur * k * FPS / len(clip))
+            clips.append(trim_rest(lowpass(clip))[0])
+        seq, spans = None, []
+        for clip in clips:
+            seq = clip if seq is None else join([seq, clip], hold_end=0)
+            spans.append((len(seq) - len(clip), len(seq)))
+        seq = join([seq], hold_end=8)
+        # the second, lighter pass rounds off the corners at the joins
+        seq = steady_torso(lowpass(seq, 5.0))
+        seq = rigid_hands(seq, pri["hand_bone_lengths"])
+        return seq.astype(np.float32), spans
 
     def stitch(self, gloss_ids, durations=None, transition=8,
                temperature=0.7, seed=0):

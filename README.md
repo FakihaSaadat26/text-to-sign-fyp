@@ -253,6 +253,14 @@ sign highlighted, and the non-manual markers (brow, headshake) as text. Controls
 play/pause, speed 0.25–1.5×, scrubber, frame stepping (arrow keys), camera
 presets, and drag to orbit.
 
+**Motion clean-up** (`pose/polish.py`, `model/generate.py: sentence`). Raw GAN
+output vibrates, so each sign is played at its typical real duration, low-passed
+at 2.5 Hz, trimmed of its rest pose and joined in bone space; finger bones and
+torso size are held constant. Vibration above 4 Hz in the 10 demo sentences
+falls by 81% at the wrists and 84% in the fingers. On P5 conditions, classifier
+top-1 is 0.580 before, 0.580 after the low-pass, and 0.535 with rigid fingers
+as well (real P5 clips: 0.483; the torso step was not scored).
+
 **Depth recovery** (`scripts/export_motion.py`, tested in
 `tests/test_export_motion.py`). Body depth in the data is noise, so 3D is
 rebuilt from geometry:
@@ -269,7 +277,9 @@ rebuilt from geometry:
 4. **Face** points get fixed anatomical depths. **Hands** keep their own
    (usable) depth.
 
-Arm segments have constant 3D length by construction.
+Recovered depth is smoothed at 1.5 Hz, because the square root turns tiny
+changes in a nearly straight arm into large depth jumps. Arm length is therefore
+nearly, not exactly, constant.
 
 **Limitations, in order of how much they matter:**
 - **It is a mannequin, not a character.** Bones are placed from positions,
@@ -380,6 +390,5 @@ without seeing system output) is what turns this into a result.
   auxiliary.
 - 112 glosses (52 WLPSL + 60 extended). Everything outside them is
   fingerspelled.
-- The generative engine stitches signs through the GAN's latent space
-  (`model/generate.py`); the bone-space method above is used by the lexicon
-  engine.
+- Generated motion is cleaned up before display (`pose/polish.py`), so the demo
+  and avatar look steadier than the raw GAN output scored in EVALUATION.md.
