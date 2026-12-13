@@ -68,7 +68,7 @@ def _anchor_hands(seq, pose_file):
 
 
 class MotionData:
-    def __init__(self, pose_dir="data/pose", labels="dataset/sign_labels.csv",
+    def __init__(self, pose_dir="data/pose_ar", labels="dataset/sign_labels.csv",
                  test_signers=("P5",), max_missing=0.60, seq_len=SEQ_LEN,
                  max_body_missing=0.50,
                  joints=None, anchor_hands=True):

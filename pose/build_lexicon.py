@@ -11,7 +11,7 @@ clips produces a sentence where the signer returns to rest between every sign,
 which reads as hesitant and roughly doubles the duration. Trimming is what makes
 stitching possible at all.
 
-    python -m pose.build_lexicon --pose data/pose --out data/lexicon
+    python -m pose.build_lexicon --pose data/pose_ar --out data/lexicon
 """
 import argparse
 import csv
@@ -22,6 +22,7 @@ from collections import defaultdict
 import numpy as np
 
 MAX_MISSING = 0.60   # better-tracked hand detected in >= 40% of frames; matches model/data.py
+MAX_BODY_MISSING = 0.10  # stricter than training: one clip stands for the sign
 N_BODY, N_HAND = 33, 21
 L_WRIST, R_WRIST = 15, 16
 
@@ -62,7 +63,7 @@ def trim_rest(seq, quantile=0.35):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--pose", default="data/pose")
+    ap.add_argument("--pose", default="data/pose_ar")
     ap.add_argument("--labels", default="dataset/sign_labels.csv")
     ap.add_argument("--out", default="data/lexicon")
     args = ap.parse_args()
@@ -88,6 +89,15 @@ def main():
         good = [(n, m) for n, m in rows
                 if min(m["left_hand_missing_frac"],
                        m["right_hand_missing_frac"]) <= MAX_MISSING]
+        # Prefer clips with a (nearly) complete body track. If a sign has none,
+        # use its most complete clip rather than lose the sign.
+        miss = [m.get("body_missing_frac", 0.0) for _, m in good]
+        if good and min(miss) > MAX_BODY_MISSING:
+            print(f"  {sid} {labels[sid]['gloss_id']}: best clip still misses the "
+                  f"body in {100 * min(miss):.0f}% of frames")
+            good = [good[int(np.argmin(miss))]]
+        else:
+            good = [g for g, f in zip(good, miss) if f <= MAX_BODY_MISSING]
         if not good:
             skipped.append({"sign_id": sid, "gloss_id": labels[sid]["gloss_id"],
                             "reason": "no usable clip, hands missing"})

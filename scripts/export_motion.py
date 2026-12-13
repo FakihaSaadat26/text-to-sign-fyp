@@ -55,7 +55,7 @@ FACE_Z = {0: 0.45, 1: 0.40, 2: 0.40, 3: 0.38, 4: 0.40, 5: 0.40, 6: 0.38,
 # projected length in REAL WLPSL training clips, averaged over left and right
 # (upper 0.86 / 0.91, forearm 0.83 / 0.88). Taken from real data, not from the
 # generated sentence, because generated limbs still stretch (bone CV 0.26 vs
-# real 0.19, EVALUATION.md section 9): estimating from the output inflated the
+# real 0.20, EVALUATION.md section 3): estimating from the output inflated the
 # length and pushed every arm toward the camera.
 ARM_LENGTH = {0: 0.885, 1: 0.855}           # 0 = upper arm, 1 = forearm
 # Rest prior. From one view a hanging arm and a forward-reaching arm can
@@ -161,7 +161,7 @@ def main():
     ap.add_argument("--text", nargs="*", default=[])
     ap.add_argument("--demo", action="store_true",
                     help="export the built-in demo sentences")
-    ap.add_argument("--ckpt", default="checkpoints/gan_v6b.pt")
+    ap.add_argument("--ckpt", default="checkpoints/gan_v7_s0.pt")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--smooth", default="one_euro",
                     choices=["none", "one_euro", "savgol"])

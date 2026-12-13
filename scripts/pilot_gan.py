@@ -29,7 +29,7 @@ def main():
     ap.add_argument("--names", nargs="+", required=True)
     ap.add_argument("--k", type=int, default=2, help="samples per train clip")
     ap.add_argument("--out", default="outputs/pilot_gan.json")
-    ap.add_argument("--pose-dir", default="data/pose",
+    ap.add_argument("--pose-dir", default="data/pose_ar",
                     help="real data to score against; use the folder the "
                          "checkpoints were trained on")
     args = ap.parse_args()

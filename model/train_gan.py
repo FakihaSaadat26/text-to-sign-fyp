@@ -14,6 +14,13 @@ v6 (augmentation in physical units, stronger bone matching, resumable):
         --bone 100 --aug-raw --out checkpoints/gan_v6.pt
     # after a crash or a --minutes stop, run the same command with --resume
 
+v7, the current model (corrected data in data/pose_ar, bone weight 3):
+
+    python -m model.train_gan --iters 12000 --accel --mbstd --ms 1.0 \
+        --bone 3 --aug-raw --seed 0 --out checkpoints/gan_v7_s0.pt
+
+v5 and v6 were trained on the old data: add --pose-dir data/pose.
+
 Same data, same split, refined joint set, augmentation and joint weighting
 (body depth ignored) as the CVAE, so the two are directly comparable.
 
@@ -84,7 +91,7 @@ def main():
     ap.add_argument("--test-signers", default="P5")
     ap.add_argument("--labels", nargs="+", default=["dataset/sign_labels.csv"],
                     help="one or more sign-label CSVs")
-    ap.add_argument("--pose-dir", default="data/pose")
+    ap.add_argument("--pose-dir", default="data/pose_ar")
     ap.add_argument("--threads", type=int, default=0,
                     help="torch CPU threads (0 = torch default)")
     ap.add_argument("--minutes", type=float, default=0.0,

@@ -1,0 +1,123 @@
+C:\Users\Dell\Desktop\fyp\text-to-sign-fyp\model\compare.py:212: LinAlgWarning: Matrix is singular. The result might be inaccurate or the array might not have a square root.
+  covmean = linalg.sqrtm(s1 @ s2)
+
+=== v6b_postcorr  (checkpoints/gan_v6b.pt)
+  dtw face    0.0464  best-of-5 0.0407
+  dtw elbows  0.0891  best-of-5 0.0791
+  dtw wrists  0.1620  best-of-5 0.1427
+  dtw torso   0.0553  best-of-5 0.0452
+  dtw hands   0.2123  best-of-5 0.1904
+  dtw all     0.1704  best-of-5 0.1535
+C:\Users\Dell\Desktop\fyp\text-to-sign-fyp\model\compare.py:212: LinAlgWarning: Matrix is singular. The result might be inaccurate or the array might not have a square root.
+  covmean = linalg.sqrtm(s1 @ s2)
+  dtw_mpjpe            0.1704
+  dtw_ci               [0.167, 0.174]
+  dtw_best_of_k        0.1535
+  acc_top1             0.5362
+  acc_top1_sd          0.0214
+  acc_top5             0.8586
+  fmd                  2282.1471
+  fmd_sd               237.0263
+  tstr_top1            0.2735
+  tstr_top1_sd         0.0111
+  tstr_top5            0.5862
+  apd_ratio            0.9071
+  apd_ratio_face       1.0095
+  apd_ratio_elbows     0.9772
+  apd_ratio_hands      0.899
+  jerk_ratio           0.9694
+  speed_ratio          1.0141
+  elbow_angle_w1       12.4074
+  elbow_vel_w1         4.9766
+  elbow_rom_ratio      1.0026
+  face_speed_ratio     1.2895
+  bone_cv              0.2686
+  wrist_attach         0.0636
+
+=== v7_s0  (checkpoints/gan_v7_s0.pt)
+  dtw face    0.0460  best-of-5 0.0397
+  dtw elbows  0.0832  best-of-5 0.0731
+  dtw wrists  0.1581  best-of-5 0.1403
+  dtw torso   0.0562  best-of-5 0.0445
+  dtw hands   0.2101  best-of-5 0.1903
+  dtw all     0.1685  best-of-5 0.1536
+C:\Users\Dell\Desktop\fyp\text-to-sign-fyp\model\compare.py:212: LinAlgWarning: Matrix is singular. The result might be inaccurate or the array might not have a square root.
+  covmean = linalg.sqrtm(s1 @ s2)
+  dtw_mpjpe            0.1685
+  dtw_ci               [0.165, 0.172]
+  dtw_best_of_k        0.1536
+  acc_top1             0.5753
+  acc_top1_sd          0.0142
+  acc_top5             0.8691
+  fmd                  2247.5944
+  fmd_sd               242.0795
+  tstr_top1            0.2825
+  tstr_top1_sd         0.0127
+  tstr_top5            0.6441
+  apd_ratio            0.8966
+  apd_ratio_face       0.9456
+  apd_ratio_elbows     0.8878
+  apd_ratio_hands      0.8929
+  jerk_ratio           1.0151
+  speed_ratio          1.0222
+  elbow_angle_w1       12.2897
+  elbow_vel_w1         4.9716
+  elbow_rom_ratio      0.9775
+  face_speed_ratio     0.9405
+  bone_cv              0.2571
+  wrist_attach         0.0572
+
+=== v7_s1  (checkpoints/gan_v7_s1.pt)
+  dtw face    0.0452  best-of-5 0.0391
+  dtw elbows  0.0811  best-of-5 0.0715
+  dtw wrists  0.1565  best-of-5 0.1386
+  dtw torso   0.0554  best-of-5 0.0438
+  dtw hands   0.2106  best-of-5 0.1891
+  dtw all     0.1685  best-of-5 0.1525
+  dtw_mpjpe            0.1685
+  dtw_ci               [0.165, 0.172]
+  dtw_best_of_k        0.1525
+  acc_top1             0.5734
+  acc_top1_sd          0.0122
+  acc_top5             0.8851
+  fmd                  2153.1822
+  fmd_sd               218.7531
+  tstr_top1            0.2703
+  tstr_top1_sd         0.0016
+  tstr_top5            0.5914
+  apd_ratio            0.8935
+  apd_ratio_face       0.9343
+  apd_ratio_elbows     0.8665
+  apd_ratio_hands      0.8907
+  jerk_ratio           0.9968
+  speed_ratio          1.0215
+  elbow_angle_w1       11.9277
+  elbow_vel_w1         5.0118
+  elbow_rom_ratio      1.0065
+  face_speed_ratio     0.942
+  bone_cv              0.2587
+  wrist_attach         0.0615
+
+=== SUMMARY ===
+metric            better v6b_postcorr      v7_s0      v7_s1       real  best
+dtw_mpjpe         low         0.1704     0.1685     0.1685             v7_s1
+dtw_best_of_k     low         0.1535     0.1536     0.1525             v7_s1
+fmd               low      2282.1471  2247.5944  2153.1822  2289.6406  v7_s1
+acc_top1          high        0.5362     0.5753     0.5734     0.4826  v7_s0
+acc_top5          high        0.8586     0.8691     0.8851     0.8031  v7_s1
+tstr_top1         high        0.2735     0.2825     0.2703     0.4826  v7_s0
+tstr_top5         high        0.5862     0.6441     0.5914     0.8031  v7_s0
+apd_ratio         one         0.9071     0.8966     0.8935        1.0  v6b_postcorr
+apd_ratio_face    one         1.0095     0.9456     0.9343        1.0  v6b_postcorr
+apd_ratio_elbows  one         0.9772     0.8878     0.8665        1.0  v6b_postcorr
+apd_ratio_hands   one          0.899     0.8929     0.8907        1.0  v6b_postcorr
+jerk_ratio        one         0.9694     1.0151     0.9968        1.0  v7_s1
+speed_ratio       one         1.0141     1.0222     1.0215        1.0  v6b_postcorr
+elbow_angle_w1    low        12.4074    12.2897    11.9277        0.0  v7_s1
+elbow_vel_w1      low         4.9766     4.9716     5.0118        0.0  v7_s0
+elbow_rom_ratio   one         1.0026     0.9775     1.0065        1.0  v6b_postcorr
+face_speed_ratio  one         1.2895     0.9405      0.942        1.0  v7_s1
+bone_cv           ref         0.2686     0.2571     0.2587     0.1983  v7_s0
+wrist_attach      ref         0.0636     0.0572     0.0615     0.0324  v7_s0
+
+wrote outputs/compare_v7/model_comparison.csv, model_comparison_by_group.csv

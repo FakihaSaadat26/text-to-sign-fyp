@@ -3,15 +3,12 @@
 
     python -m pipeline.run --text "کل ڈاکٹر آئے گا" --out outputs/demo.gif
 
-Stages 1 and 2 are real. Stage 3 is currently NAIVE CONCATENATION: signs are
-placed end to end with a short linear cross-fade and nothing else. It will look
-mechanical at the sign boundaries, and that is the point. This output is the
-baseline that the stitching work in the coming weeks is measured against, so
-keep a copy of it.
+--engine lexicon (default) stitches real clips with pose/stitch.py and
+pose/smooth.py; --engine generative samples the motion GAN and joins signs
+through its latent space (model/generate.py).
 
-Stage 4 (photorealistic video) is not implemented. The renderer here is the
-stick figure, which is sufficient for a signer to judge whether the assembled
-sentence is readable.
+The renderer here is a stick figure. For the 3D avatar, see
+scripts/export_motion.py and scripts/build_avatar.py.
 """
 import argparse
 import json
@@ -79,7 +76,7 @@ def main():
                     choices=["lexicon", "generative"],
                     help="lexicon = retrieval from medoid clips; "
                          "generative = sample from the trained motion CVAE")
-    ap.add_argument("--ckpt", default="checkpoints/gan_v6b.pt")
+    ap.add_argument("--ckpt", default="checkpoints/gan_v7_s0.pt")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--stitch", default="bonespace",
                     choices=["concat", "crossfade", "bonespace"])

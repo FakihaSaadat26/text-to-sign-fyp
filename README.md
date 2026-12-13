@@ -1,12 +1,12 @@
-# PSL Generator — Stage 1: Urdu text to PSL gloss
+# PSL Generator — Urdu text to Pakistan Sign Language
 
-Final-year project. This repository currently implements **stage 1 (text to
-gloss)** plus the **pose data preparation** that stages 2 to 4 will build on.
+Final-year project in four stages: Urdu text to PSL gloss, gloss to motion
+(GAN), stitching signs into sentences, and a 3D avatar viewer.
 
 ```
 python -m eval.run_gloss_eval --split heldout     # evaluate the translator
-python -m pose.convert_psl_pose --src PSL_Pose --out data/pose
-python -m pose.quality_report --pose data/pose --out outputs
+python -m pose.convert_psl_pose --src data/raw/PSL_Pose --aspect 16:9 --merge data/pose --out data/pose_ar
+python -m pose.quality_report --pose data/pose_ar --out outputs
 ```
 
 ## The dataset
@@ -19,23 +19,23 @@ publishing anything built on it.
 **Extended vocabulary (S53–S112).** 60 further signs recorded by the same
 five signers (P1–P5), five takes each, 1,500 sequences, same keypoint format.
 Raw keypoints go in `data/raw/PSL_Pose/` (git-ignored); convert into
-`data/pose/`. Labels for all **112 signs** are in `dataset/sign_labels.csv`.
+`data/pose_ar/`. Labels for all **112 signs** are in `dataset/sign_labels.csv`.
 In total: 2,779 sequences.
 
-**Known data defect: the 60 extended signs are stretched vertically.** Raw
-keypoints are normalised separately by image width and height, and the
-extended signs appear to come from widescreen video. Body widths agree between
-the two sets, but the median torso height is 2.1–2.5 shoulder widths in S53–S112
-against 1.2–1.4 in S1–S52, for every signer (about 1.78×, i.e. 16/9). In
-addition, about 4% of S1–S52 frames have no detected body and collapsed to a
-point. Both are fixed in `data/pose_ar/`, built with:
+**Use `data/pose_ar/`, not `data/pose/`.** The older `data/pose/` has two
+defects: S53–S112 are 1.78× too tall (16:9 video, with x and y normalised
+separately), and about 4% of S1–S52 frames have no detected body and collapse
+to a point. `data/pose_ar/` fixes both and is the default everywhere. It is
+built from the raw S53–S112 files plus the already converted S1–S52 in
+`data/pose/`, so keep that folder unless you have the raw S1–S52 files:
 
 ```
 python -m pose.convert_psl_pose --src data/raw/PSL_Pose --aspect 16:9 --merge data/pose --out data/pose_ar
 ```
 
-Every current checkpoint, including v6b, was trained on the old `data/pose/`.
-See [EVALUATION.md](EVALUATION.md), section 5.
+**The two sets still differ in tracking noise.** Lexicon clips of S1–S52 have
+about 10× the jerk of S53–S112 (1.24 against 0.12). The cause is not known.
+Details in [EVALUATION.md](EVALUATION.md), sections 4 and 5.
 
 ## Read this before quoting any number
 
@@ -127,37 +127,37 @@ sequence (48 frames, refined joint set). Trained signer-independent on the
 full 112-sign, five-signer dataset: **P1–P4 train, P5 held out.**
 
 ```
-# v6b, the current model; ~4.3 h on 4 CPU threads. Add --resume after an interruption.
-python -m model.train_gan --iters 12000 --accel --mbstd --ms 1.0 --bone 3 --aug-raw --out checkpoints/gan_v6b.pt --history outputs/train_history_gan_v6b.json
-python -m model.compare --ckpts checkpoints/gan.pt checkpoints/gan_v6.pt checkpoints/gan_v6b.pt --names v5 v6_b1 v6b_b3 --out outputs/compare_v6
-python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative --ckpt checkpoints/gan_v6b.pt
+# v7, the current model; ~4 h on 4 CPU threads. Add --resume after an interruption.
+python -m model.train_gan --iters 12000 --accel --mbstd --ms 1.0 --bone 3 --aug-raw --seed 0 --out checkpoints/gan_v7_s0.pt --history outputs/train_history_gan_v7_s0.json
+python -m scripts.compare_v7
+python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative
 ```
 
 | | |
 | --- | --- |
-| Sequences after filtering | 2,544 of 2,779 |
-| Train / test clips | 2,026 (P1–P4) / 518 (P5) |
+| Sequences after filtering | 2,540 of 2,779 |
+| Train / test clips | 2,022 (P1–P4) / 518 (P5) |
 | Glosses | 112 |
 | Clips per gloss (train) | ~18 |
 
 Clip filter: the better-tracked hand must be detected in at least 40% of
-frames (`model/data.py`). Many signs are one-handed and the other hand is
+frames, and the body in at least 50% (`model/data.py`). Many signs are one-handed and the other hand is
 often out of frame, so requiring both hands would discard most of them.
 
 **Results** (held-out signer P5, 5 samples per test clip; full table and
 reading in [EVALUATION.md](EVALUATION.md)):
 
-| Metric | v5 | v6b (current) | Real P5 |
-| --- | --- | --- | --- |
-| Classifier top-1 / top-5 on generated | 0.419 / 0.782 | 0.564 / 0.872 | 0.539 / 0.838 |
-| FMD (realism; no measurable change) | 1943 | 1949 | 2098 (signer-gap floor) |
-| DTW error (shoulder widths) | 0.205 | 0.212 | — |
-| Diversity / jerk ratio | 0.79 / 0.85 | 0.90 / 1.02 | 1.0 / 1.0 |
-| Bone-length CV / wrist gap | 0.344 / 0.088 | 0.266 / 0.080 | 0.207 / 0.038 |
+| Metric | v6b, shape-corrected | v7 seed 0 (current) | v7 seed 1 | Real P5 |
+| --- | --- | --- | --- | --- |
+| Classifier top-1 / top-5 on generated | 0.536 / 0.859 | 0.575 / 0.869 | 0.573 / 0.885 | 0.483 / 0.803 |
+| DTW error (shoulder widths) | 0.170 | 0.169 | 0.169 | — |
+| Diversity ratio | 0.91 | 0.90 | 0.89 | 1.0 |
+| Face / torso speed ratio | 1.29 / 2.10 | 0.94 / 1.36 | 0.94 / 1.36 | 1.0 / 1.0 |
+| Bone-length CV / wrist gap | 0.269 / 0.064 | 0.257 / 0.057 | 0.259 / 0.062 | 0.198 / 0.032 |
 
 Accuracy above the real-P5 figure does not mean better than real signing: the
-generator and the classifier share the same training signers. Each model was
-trained with one seed.
+generator and the classifier share the same training signers. Results for v5
+and v6 on the old data are not comparable with these.
 
 Chance is 0.009 (112 classes). Previous results (49 WLPSL signs plus the
 AI-generated extended set) were removed; they are in git history.
@@ -178,23 +178,24 @@ python -m scripts.compare_stitching
 python -m pipeline.run --text "..." --stitch bonespace --smooth one_euro
 ```
 
-Four assembly methods, compared on all 60 reference sentences against the
-statistics of real isolated clips. *Numbers below are from the earlier
-52-sign lexicon; re-run `scripts.compare_stitching` on the rebuilt lexicon.*
+Four assembly methods; three are compared here, on the 60 reference sentences,
+against the isolated clips of the signs those sentences use. None of the
+sentences uses an extended sign (S53–S112), so stitching between the two sets is
+untested. Full table: `outputs/stitching_comparison.csv`.
 
 | Method | Smoothing | Transition bone CV | Jerk | Hand travel |
 | --- | --- | --- | --- | --- |
-| concat | none | — | 1.213 | 191.5 |
-| crossfade | none | 0.1265 | 1.030 | 191.5 |
-| **bonespace** | none | **0.0712** | 1.067 | 193.2 |
-| crossfade | one_euro | 0.1253 | 0.765 | 153.6 |
-| **bonespace** | **one_euro** | **0.0628** | 0.792 | 155.4 |
-| *real isolated clips* | — | *0.1667* | *1.278* | — |
+| concat | none | — | 1.159 | 181.0 |
+| crossfade | none | 0.1275 | 0.985 | 181.0 |
+| **bonespace** | none | **0.0695** | 1.020 | 182.6 |
+| crossfade | one_euro | 0.1263 | 0.731 | 144.4 |
+| **bonespace** | **one_euro** | **0.0610** | 0.757 | 146.0 |
+| *real isolated clips* | — | *0.1664* | *1.245* | — |
 
 ### The headline result
 
-**Bone-space interpolation reduces limb stretching in transitions by 44%**
-against coordinate cross-fading (0.0712 vs 0.1265). Blending joint COORDINATES
+**Bone-space interpolation reduces limb stretching in transitions by 45%**
+against coordinate cross-fading (0.0695 vs 0.1275). Blending joint COORDINATES
 averages two wrist positions without regard for the forearm's fixed length, so
 the limb visibly shortens mid-transition and springs back. Bone-space
 interpolation SLERPs bone directions and holds lengths constant, so limbs
@@ -207,7 +208,8 @@ travel.
 
 The textbook One-Euro default (min_cutoff=1.0) removes about **80% of hand
 travel** on this data — it flattens signing into unreadable mush. Tuned to 20.0,
-the filter retains ~80% of real jerk and ~82% of real hand travel. **Report
+the filter retains 74% of the jerk and 80% of the hand travel of the unfiltered
+bone-space output. It was tuned on the 52-sign lexicon. **Report
 this.** It is a concrete example of a published default being wrong for a
 specific domain, and the sweep is one figure.
 
@@ -258,10 +260,8 @@ rebuilt from geometry:
    segment whose 2D projection is shorter is placed at depth
    `sqrt(L² − d²)` toward the camera.
 2. **Stretched segments** (2D longer than the real length, i.e. leftover GAN
-   stretching) are shortened back, and the hand moves with them. This currently
-   affects about half of all arm segments in the demo sentences (v5 and v6b
-   alike), because the fixed lengths come from S1–S52 and the extended signs
-   are vertically stretched (see "The dataset").
+   stretching) are shortened back, and the hand moves with them. This
+   affects about 10% of arm segments in the demo sentences.
 3. **A rest prior** keeps an arm in the body plane while its wrist is at hip
    height. From one view, a hanging arm and a forward-reaching arm can
    project identically.
@@ -277,6 +277,8 @@ Arm segments have constant 3D length by construction.
 - **Fingers are only as good as the hand data.** In many new signs the
   non-dominant hand is rarely detected, and a never-detected hand collapses to
   a point and is hidden.
+- **Finger shapes can be crumpled**, e.g. in DOCTOR. No metric here measures
+  handshape directly.
 - **Non-manual markers are captions only.** The face points move, but brow
   raise and headshake are not animated.
 - **Depth is a heuristic.** The forward-or-backward ambiguity is resolved by
@@ -319,7 +321,7 @@ interpreter confirms PSL drops the pronoun.
 ```
 python -m scripts.build_vocabulary          # regenerates dataset/vocabulary.csv
 python -m pytest -q tests
-python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative --ckpt checkpoints/gan_v6b.pt
+python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative
 ```
 
 All 60 new signs are reachable from Urdu text: 90 new surface forms in
@@ -377,4 +379,6 @@ without seeing system output) is what turns this into a result.
   auxiliary.
 - 112 glosses (52 WLPSL + 60 extended). Everything outside them is
   fingerspelled.
-- Stage 3 is naive cross-fade concatenation, not real stitching. Linear blending of joint positions ignores limb length, so elbows drift during transitions.
+- The generative engine stitches signs through the GAN's latent space
+  (`model/generate.py`); the bone-space method above is used by the lexicon
+  engine.

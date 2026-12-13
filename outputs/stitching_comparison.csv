@@ -1,0 +1,8 @@
+method,smoothing,sentences,bone_length_cv,transition_bone_cv,jerk,peak_velocity,hand_travel,duration_s,transition_jerk_ratio
+concat,none,57,0.21106,,1.15903,2.56797,180.98919,5.02386,
+concat,one_euro,57,0.20838,,0.8594,2.01683,143.38311,5.02386,
+crossfade,none,57,0.21474,0.12751,0.98505,2.40018,180.98919,5.74386,0.02281
+crossfade,one_euro,57,0.21175,0.1263,0.73057,1.87797,144.34704,5.74386,0.03054
+bonespace,none,57,0.21365,0.06949,1.01988,2.47336,182.62818,5.74386,0.07595
+bonespace,one_euro,57,0.21088,0.06096,0.75699,1.9498,145.96232,5.74386,0.09935
+REAL isolated clips,-,51,0.16644,0.16644,1.24503,,,,

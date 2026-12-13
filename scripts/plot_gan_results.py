@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Figures for the GAN chapter (v5 against v6 and v6b).
+"""Figures for the GAN chapter (v7 against v6b).
 
-    python -m scripts.plot_gan_results [--results outputs/compare_v6]
+    python -m scripts.plot_gan_results [--results outputs/compare_v7]
 
 Reads the training histories and <results>/model_comparison*.csv written by
 model.compare, and writes four PNGs to outputs/figures/:
@@ -28,7 +28,8 @@ import numpy as np
 OUT = os.path.join("outputs", "figures")
 COLORS = {"cvae_v1": "#4C72B0", "cvae_v2": "#55A868",
           "gan": "#C44E52", "v5": "#C44E52",
-          "v6_b1": "#DD8452", "v6b_b3": "#4C72B0"}
+          "v6_b1": "#DD8452", "v6b_b3": "#4C72B0",
+          "v6b_postcorr": "#8C8C8C", "v7_s0": "#4C72B0", "v7_s1": "#55A868"}
 
 
 def read_csv(path):
@@ -38,9 +39,8 @@ def read_csv(path):
 
 def plot_training():
     fig, ax = plt.subplots(1, 2, figsize=(11, 3.8))
-    for name, path in (("v5", "outputs/train_history_gan.json"),
-                       ("v6_b1", "outputs/train_history_gan_v6.json"),
-                       ("v6b_b3", "outputs/train_history_gan_v6b.json")):
+    for name, path in (("v7_s0", "outputs/train_history_gan_v7_s0.json"),
+                       ("v7_s1", "outputs/train_history_gan_v7_s1.json")):
         if not os.path.exists(path):
             continue
         h = json.load(open(path))
@@ -124,7 +124,7 @@ def plot_groups(models, results):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--results", default="outputs/compare_v6",
+    ap.add_argument("--results", default="outputs/compare_v7",
                     help="folder holding model.compare's output")
     args = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
