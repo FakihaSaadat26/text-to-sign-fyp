@@ -14,19 +14,22 @@ python -m pose.quality_report --pose data/pose_ar --out outputs
 Developed on Windows with Python 3.14 (CPU only).
 
 1. `pip install -r requirements.txt`
-2. Get `psl_handover.zip` from a team member and extract it into the repository
-   root. It holds files that are too large for git: the trained model
-   (`checkpoints/`), the sign lexicon and corrected dataset (`data/`), and the
-   built avatar (`outputs/avatar/`).
-3. Check it works:
+2. Check it works:
 
 ```
 python -m pytest -q
 python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative
 ```
 
-This writes `outputs/demo.gif`. For the avatar, open
-`outputs/avatar/psl_avatar.html` in a browser. If Windows reports a
+This writes `outputs/demo.gif`. The final v7 models (`checkpoints/`) and the
+sign lexicon (`data/lexicon/`) are in git, so the demos work straight after
+cloning. To build the avatar, run `python -m scripts.export_motion --demo` and
+`python -m scripts.build_avatar`, then open `outputs/avatar/psl_avatar.html` in
+a browser.
+
+To retrain or evaluate, you also need the corrected dataset, `data/pose_ar/`
+(317 MB, not in git). Get `psl_handover.zip` from a team member and extract it
+into the repository root. If Windows reports a
 `UnicodeEncodeError`, set `PYTHONUTF8=1` first (PowerShell: `$env:PYTHONUTF8=1`).
 The data files store Windows-style paths, so macOS and Linux need them converted.
 

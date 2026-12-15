@@ -1,7 +1,9 @@
 data/pose/
 data/pose_ar/
-data/lexicon/
-checkpoints/
+# final v7 models only; snapshots and older models stay local
+checkpoints/*
+!checkpoints/gan_v7_s0.pt
+!checkpoints/gan_v7_s1.pt
 __pycache__/
 *.pyc
 data/raw/
