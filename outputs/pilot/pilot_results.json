@@ -1,0 +1,54 @@
+{
+ "real_P1-P4": {
+  "bone_cv": 0.2159,
+  "wrist": 0.0501,
+  "jerk_ratio": 1.0,
+  "apd_ratio": 1.0,
+  "acc_P4cond": 0.3244
+ },
+ "v5_it3000": {
+  "iters": 3001,
+  "bone_w": 1.0,
+  "bone_cv": 0.3134,
+  "wrist": 0.0664,
+  "jerk_ratio": 0.397,
+  "apd_ratio": 0.544,
+  "acc_P4cond": 0.1
+ },
+ "b1": {
+  "iters": 3000,
+  "bone_w": 1.0,
+  "bone_cv": 0.3242,
+  "wrist": 0.0715,
+  "jerk_ratio": 0.375,
+  "apd_ratio": 0.608,
+  "acc_P4cond": 0.1122
+ },
+ "b30": {
+  "iters": 3000,
+  "bone_w": 30.0,
+  "bone_cv": 0.1749,
+  "wrist": 0.0902,
+  "jerk_ratio": 0.311,
+  "apd_ratio": 0.565,
+  "acc_P4cond": 0.0756
+ },
+ "b100": {
+  "iters": 3000,
+  "bone_w": 100.0,
+  "bone_cv": 0.1719,
+  "wrist": 0.1022,
+  "jerk_ratio": 0.311,
+  "apd_ratio": 0.565,
+  "acc_P4cond": 0.0622
+ },
+ "b300": {
+  "iters": 3000,
+  "bone_w": 300.0,
+  "bone_cv": 0.1716,
+  "wrist": 0.1145,
+  "jerk_ratio": 0.323,
+  "apd_ratio": 0.548,
+  "acc_P4cond": 0.0533
+ }
+}

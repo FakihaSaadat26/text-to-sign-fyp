@@ -282,10 +282,14 @@ def main():
     ap.add_argument("--tstr-per-gloss", type=int, default=20)
     ap.add_argument("--clf-seeds", type=int, default=3)
     ap.add_argument("--out", default="outputs")
+    ap.add_argument("--pose-dir", default="data/pose_ar",
+                    help="real data to score against; use the folder the "
+                         "checkpoints were trained on")
     args = ap.parse_args()
     assert len(args.ckpts) == len(args.names)
 
-    data = MotionData(test_signers=("P5",), joints=REFINED)
+    data = MotionData(pose_dir=args.pose_dir, test_signers=("P5",),
+                      joints=REFINED)
     groups = local_groups(REFINED)
     groups["all"] = list(range(len(REFINED)))
     trip = arm_triplets(REFINED)

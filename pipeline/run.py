@@ -3,15 +3,12 @@
 
     python -m pipeline.run --text "کل ڈاکٹر آئے گا" --out outputs/demo.gif
 
-Stages 1 and 2 are real. Stage 3 is currently NAIVE CONCATENATION: signs are
-placed end to end with a short linear cross-fade and nothing else. It will look
-mechanical at the sign boundaries, and that is the point. This output is the
-baseline that the stitching work in the coming weeks is measured against, so
-keep a copy of it.
+--engine lexicon (default) stitches real clips with pose/stitch.py and
+pose/smooth.py; --engine generative samples the motion GAN, cleans the motion up
+and joins signs in bone space (model/generate.py: sentence).
 
-Stage 4 (photorealistic video) is not implemented. The renderer here is the
-stick figure, which is sufficient for a signer to judge whether the assembled
-sentence is readable.
+The renderer here is a stick figure. For the 3D avatar, see
+scripts/export_motion.py and scripts/build_avatar.py.
 """
 import argparse
 import json
@@ -74,12 +71,11 @@ def main():
     ap.add_argument("--text", required=True)
     ap.add_argument("--out", default="outputs/demo.gif")
     ap.add_argument("--lexicon", default="data/lexicon/lexicon.json")
-    ap.add_argument("--transition", type=int, default=6)
     ap.add_argument("--engine", default="lexicon",
                     choices=["lexicon", "generative"],
                     help="lexicon = retrieval from medoid clips; "
                          "generative = sample from the trained motion CVAE")
-    ap.add_argument("--ckpt", default="checkpoints/gan.pt")
+    ap.add_argument("--ckpt", default="checkpoints/gan_v7_s0.pt")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--stitch", default="bonespace",
                     choices=["concat", "crossfade", "bonespace"])
@@ -92,11 +88,12 @@ def main():
     if args.engine == "generative":
         from model.generate import MotionGenerator
         gen = MotionGenerator(args.ckpt)
-        ids = [t.gloss_id for t in tokens if gen.has(t.gloss_id)]
+        known = [t for t in tokens if gen.has(t.gloss_id)]
+        ids = [t.gloss_id for t in known]
         missing = [t.gloss_id for t in tokens if not gen.has(t.gloss_id)]
         used = ids
-        seq = gen.stitch(ids, transition=args.transition,
-                         seed=args.seed) if ids else None
+        seq = gen.sentence(ids, [t.duration_hint for t in known],
+                           seed=args.seed)[0] if ids else None
     else:
         from pose.stitch import stitch as do_stitch, apply_duration
         from pose.smooth import smooth as do_smooth

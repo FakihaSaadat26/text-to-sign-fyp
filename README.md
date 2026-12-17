@@ -1,13 +1,37 @@
-# PSL Generator — Stage 1: Urdu text to PSL gloss
+# PSL Generator — Urdu text to Pakistan Sign Language
 
-Final-year project. This repository currently implements **stage 1 (text to
-gloss)** plus the **pose data preparation** that stages 2 to 4 will build on.
+Final-year project in four stages: Urdu text to PSL gloss, gloss to motion
+(GAN), stitching signs into sentences, and a 3D avatar viewer.
 
 ```
 python -m eval.run_gloss_eval --split heldout     # evaluate the translator
-python -m pose.convert_psl_pose --src PSL_Pose --out data/pose
-python -m pose.quality_report --pose data/pose --out outputs
+python -m pose.convert_psl_pose --src data/raw/PSL_Pose --aspect 16:9 --merge data/pose --out data/pose_ar
+python -m pose.quality_report --pose data/pose_ar --out outputs
 ```
+
+## Setup
+
+Developed on Windows with Python 3.14 (CPU only).
+
+1. `pip install -r requirements.txt`
+2. Check it works:
+
+```
+python -m pytest -q
+python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative
+```
+
+This writes `outputs/demo.gif`. The final v7 models (`checkpoints/`) and the
+sign lexicon (`data/lexicon/`) are in git, so the demos work straight after
+cloning. To build the avatar, run `python -m scripts.export_motion --demo` and
+`python -m scripts.build_avatar`, then open `outputs/avatar/psl_avatar.html` in
+a browser.
+
+To retrain or evaluate, you also need the corrected dataset, `data/pose_ar/`
+(317 MB, not in git). Get `psl_handover.zip` from a team member and extract it
+into the repository root. If Windows reports a
+`UnicodeEncodeError`, set `PYTHONUTF8=1` first (PowerShell: `$env:PYTHONUTF8=1`).
+The data files store Windows-style paths, so macOS and Linux need them converted.
 
 ## The dataset
 
@@ -19,8 +43,23 @@ publishing anything built on it.
 **Extended vocabulary (S53–S112).** 60 further signs recorded by the same
 five signers (P1–P5), five takes each, 1,500 sequences, same keypoint format.
 Raw keypoints go in `data/raw/PSL_Pose/` (git-ignored); convert into
-`data/pose/`. Labels for all **112 signs** are in `dataset/sign_labels.csv`.
+`data/pose_ar/`. Labels for all **112 signs** are in `dataset/sign_labels.csv`.
 In total: 2,779 sequences.
+
+**Use `data/pose_ar/`, not `data/pose/`.** The older `data/pose/` has two
+defects: S53–S112 are 1.78× too tall (16:9 video, with x and y normalised
+separately), and about 4% of S1–S52 frames have no detected body and collapse
+to a point. `data/pose_ar/` fixes both and is the default everywhere. It is
+built from the raw S53–S112 files plus the already converted S1–S52 in
+`data/pose/`, so keep that folder unless you have the raw S1–S52 files:
+
+```
+python -m pose.convert_psl_pose --src data/raw/PSL_Pose --aspect 16:9 --merge data/pose --out data/pose_ar
+```
+
+**The two sets still differ in tracking noise.** Lexicon clips of S1–S52 have
+about 10× the jerk of S53–S112 (1.24 against 0.12). The cause is not known.
+Details in [EVALUATION.md](EVALUATION.md), sections 4 and 5.
 
 ## Read this before quoting any number
 
@@ -112,39 +151,46 @@ sequence (48 frames, refined joint set). Trained signer-independent on the
 full 112-sign, five-signer dataset: **P1–P4 train, P5 held out.**
 
 ```
-python -m model.train_gan --iters 6000 --accel --mbstd --ms 1.0 --bone 1.0     --out checkpoints/gan.pt                      # ~4-5 h on 4 CPU threads
-python -m model.compare --ckpts checkpoints/gan.pt --names GAN
-python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative --ckpt checkpoints/gan.pt
+# v7, the current model; ~4 h on 4 CPU threads. Add --resume after an interruption.
+python -m model.train_gan --iters 12000 --accel --mbstd --ms 1.0 --bone 3 --aug-raw --seed 0 --out checkpoints/gan_v7_s0.pt --history outputs/train_history_gan_v7_s0.json
+python -m scripts.compare_v7
+python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative
 ```
 
 | | |
 | --- | --- |
-| Sequences after filtering | 2,544 of 2,779 |
-| Train / test clips | 2,026 (P1–P4) / 518 (P5) |
+| Sequences after filtering | 2,540 of 2,779 |
+| Train / test clips | 2,022 (P1–P4) / 518 (P5) |
 | Glosses | 112 |
 | Clips per gloss (train) | ~18 |
 
 Clip filter: the better-tracked hand must be detected in at least 40% of
-frames (`model/data.py`). Many signs are one-handed and the other hand is
+frames, and the body in at least 50% (`model/data.py`). Many signs are one-handed and the other hand is
 often out of frame, so requiring both hands would discard most of them.
 
 **Results** (held-out signer P5, 5 samples per test clip; full table and
 reading in [EVALUATION.md](EVALUATION.md)):
 
-| Metric | GAN | Real P5 |
-| --- | --- | --- |
-| Classifier top-1 / top-5 on generated | 0.417 / 0.783 | 0.542 / 0.816 |
-| FMD (realism) | 2332 | 2154 (signer-gap floor) |
-| DTW error (shoulder widths) | 0.205 | — |
-| Diversity / jerk ratio | 0.79 / 0.85 | 1.0 / 1.0 |
-| Bone-length CV / wrist gap | 0.344 / 0.088 | 0.207 / 0.038 |
+| Metric | v6b, shape-corrected | v7 seed 0 (current) | v7 seed 1 | Real P5 |
+| --- | --- | --- | --- | --- |
+| Classifier top-1 / top-5 on generated | 0.536 / 0.859 | 0.575 / 0.869 | 0.573 / 0.885 | 0.483 / 0.803 |
+| DTW error (shoulder widths) | 0.170 | 0.169 | 0.169 | — |
+| Diversity ratio | 0.91 | 0.90 | 0.89 | 1.0 |
+| Face / torso speed ratio | 1.29 / 2.10 | 0.94 / 1.36 | 0.94 / 1.36 | 1.0 / 1.0 |
+| Bone-length CV / wrist gap | 0.269 / 0.064 | 0.257 / 0.057 | 0.259 / 0.062 | 0.198 / 0.032 |
+
+Accuracy above the real-P5 figure does not mean better than real signing: the
+generator and the classifier share the same training signers. Results for v5
+and v6 on the old data are not comparable with these.
 
 Chance is 0.009 (112 classes). Previous results (49 WLPSL signs plus the
 AI-generated extended set) were removed; they are in git history.
 
 Training notes: GAN critic sees accelerations (`--accel`) and a minibatch-std
 feature (`--mbstd`) against over-smoothing and mode collapse; `--ms` is the
-mode-seeking regulariser; `--bone` matches real bone-length variation. The
+mode-seeking regulariser; `--bone` matches real bone-length variation;
+`--aug-raw` augments in physical units before standardising. Hyperparameters
+are chosen on the training signers only, with `scripts.pilot_gan`. The
 final EMA generator is kept: there is no held-out loss to select on, and
 selecting on a P5 metric would tune on the test signer. For long CPU runs set
 `OMP_WAIT_POLICY=PASSIVE`.
@@ -156,23 +202,25 @@ python -m scripts.compare_stitching
 python -m pipeline.run --text "..." --stitch bonespace --smooth one_euro
 ```
 
-Four assembly methods, compared on all 60 reference sentences against the
-statistics of real isolated clips. *Numbers below are from the earlier
-52-sign lexicon; re-run `scripts.compare_stitching` on the rebuilt lexicon.*
+Four assembly methods; three are compared here, on the 57 of 60 reference
+sentences that have at least two signs to join,
+against the isolated clips of the signs those sentences use. None of the
+sentences uses an extended sign (S53–S112), so stitching between the two sets is
+untested. Full table: `outputs/stitching_comparison.csv`.
 
 | Method | Smoothing | Transition bone CV | Jerk | Hand travel |
 | --- | --- | --- | --- | --- |
-| concat | none | — | 1.213 | 191.5 |
-| crossfade | none | 0.1265 | 1.030 | 191.5 |
-| **bonespace** | none | **0.0712** | 1.067 | 193.2 |
-| crossfade | one_euro | 0.1253 | 0.765 | 153.6 |
-| **bonespace** | **one_euro** | **0.0628** | 0.792 | 155.4 |
-| *real isolated clips* | — | *0.1667* | *1.278* | — |
+| concat | none | — | 1.159 | 181.0 |
+| crossfade | none | 0.1275 | 0.985 | 181.0 |
+| **bonespace** | none | **0.0695** | 1.020 | 182.6 |
+| crossfade | one_euro | 0.1263 | 0.731 | 144.4 |
+| **bonespace** | **one_euro** | **0.0610** | 0.757 | 146.0 |
+| *real isolated clips* | — | *0.1664* | *1.245* | — |
 
 ### The headline result
 
-**Bone-space interpolation reduces limb stretching in transitions by 44%**
-against coordinate cross-fading (0.0712 vs 0.1265). Blending joint COORDINATES
+**Bone-space interpolation reduces limb stretching in transitions by 45%**
+against coordinate cross-fading (0.0695 vs 0.1275). Blending joint COORDINATES
 averages two wrist positions without regard for the forearm's fixed length, so
 the limb visibly shortens mid-transition and springs back. Bone-space
 interpolation SLERPs bone directions and holds lengths constant, so limbs
@@ -185,7 +233,8 @@ travel.
 
 The textbook One-Euro default (min_cutoff=1.0) removes about **80% of hand
 travel** on this data — it flattens signing into unreadable mush. Tuned to 20.0,
-the filter retains ~80% of real jerk and ~82% of real hand travel. **Report
+the filter retains 74% of the jerk and 80% of the hand travel of the unfiltered
+bone-space output. It was tuned on the 52-sign lexicon. **Report
 this.** It is a concrete example of a published default being wrong for a
 specific domain, and the sweep is one figure.
 
@@ -228,6 +277,14 @@ sign highlighted, and the non-manual markers (brow, headshake) as text. Controls
 play/pause, speed 0.25–1.5×, scrubber, frame stepping (arrow keys), camera
 presets, and drag to orbit.
 
+**Motion clean-up** (`pose/polish.py`, `model/generate.py: sentence`). Raw GAN
+output vibrates, so each sign is played at its typical real duration, low-passed
+at 2.5 Hz, trimmed of its rest pose and joined in bone space; finger bones and
+torso size are held constant. Vibration above 4 Hz in the 10 demo sentences
+falls by 81% at the wrists and 84% in the fingers. On P5 conditions, classifier
+top-1 is 0.580 before, 0.580 after the low-pass, and 0.535 with rigid fingers
+as well (real P5 clips: 0.483; the torso step was not scored).
+
 **Depth recovery** (`scripts/export_motion.py`, tested in
 `tests/test_export_motion.py`). Body depth in the data is noise, so 3D is
 rebuilt from geometry:
@@ -236,15 +293,17 @@ rebuilt from geometry:
    segment whose 2D projection is shorter is placed at depth
    `sqrt(L² − d²)` toward the camera.
 2. **Stretched segments** (2D longer than the real length, i.e. leftover GAN
-   stretching) are shortened back, and the hand moves with them: 36–60 frames
-   per demo sentence.
+   stretching) are shortened back, and the hand moves with them. This
+   affects about 10% of arm segments in the demo sentences.
 3. **A rest prior** keeps an arm in the body plane while its wrist is at hip
    height. From one view, a hanging arm and a forward-reaching arm can
    project identically.
 4. **Face** points get fixed anatomical depths. **Hands** keep their own
    (usable) depth.
 
-Arm segments have constant 3D length by construction.
+Recovered depth is smoothed at 1.5 Hz, because the square root turns tiny
+changes in a nearly straight arm into large depth jumps. Arm length is therefore
+nearly, not exactly, constant.
 
 **Limitations, in order of how much they matter:**
 - **It is a mannequin, not a character.** Bones are placed from positions,
@@ -253,6 +312,8 @@ Arm segments have constant 3D length by construction.
 - **Fingers are only as good as the hand data.** In many new signs the
   non-dominant hand is rarely detected, and a never-detected hand collapses to
   a point and is hidden.
+- **Finger shapes can be crumpled**, e.g. in DOCTOR. No metric here measures
+  handshape directly.
 - **Non-manual markers are captions only.** The face points move, but brow
   raise and headshake are not animated.
 - **Depth is a heuristic.** The forward-or-backward ambiguity is resolved by
@@ -295,7 +356,7 @@ interpreter confirms PSL drops the pronoun.
 ```
 python -m scripts.build_vocabulary          # regenerates dataset/vocabulary.csv
 python -m pytest -q tests
-python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative --ckpt checkpoints/gan.pt
+python -m pipeline.run --text "میں کل ڈاکٹر کے پاس جاؤں گا" --engine generative
 ```
 
 All 60 new signs are reachable from Urdu text: 90 new surface forms in
@@ -353,4 +414,5 @@ without seeing system output) is what turns this into a result.
   auxiliary.
 - 112 glosses (52 WLPSL + 60 extended). Everything outside them is
   fingerspelled.
-- Stage 3 is naive cross-fade concatenation, not real stitching. Linear blending of joint positions ignores limb length, so elbows drift during transitions.
+- Generated motion is cleaned up before display (`pose/polish.py`), so the demo
+  and avatar look steadier than the raw GAN output scored in EVALUATION.md.

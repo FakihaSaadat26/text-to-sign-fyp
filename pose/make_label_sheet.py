@@ -12,7 +12,7 @@ sequences. The medoid is preferred over the mean because averaging two
 executions of a sign produces motion that belongs to neither and is often
 unrecognisable.
 
-    python -m pose.make_label_sheet --pose data/pose --out outputs/label_pack
+    python -m pose.make_label_sheet --pose data/pose_ar --out outputs/label_pack
 
 Take the resulting folder to your signer. Expect roughly an hour for 52 signs.
 Signs whose clips are mostly missing hand data may be unnameable; those are
@@ -52,7 +52,7 @@ def medoid(seqs):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--pose", default="data/pose")
+    ap.add_argument("--pose", default="data/pose_ar")
     ap.add_argument("--out", default="outputs/label_pack")
     ap.add_argument("--size", type=int, default=520)
     args = ap.parse_args()

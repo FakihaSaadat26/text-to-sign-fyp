@@ -5,7 +5,7 @@ Run this before building any lexicon. Its job is to tell you which sequences
 are trustworthy, which signs are under-covered, and how much hand data is
 actually missing, because all three determine what stages 2 to 4 can achieve.
 
-    python -m pose.quality_report --pose data/pose --out outputs
+    python -m pose.quality_report --pose data/pose_ar --out outputs
 
 Writes:
     pose_quality_by_sequence.csv   one row per clip, with a usable flag
@@ -27,7 +27,7 @@ MAX_MISSING = 0.40
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--pose", default="data/pose")
+    ap.add_argument("--pose", default="data/pose_ar")
     ap.add_argument("--out", default="outputs")
     args = ap.parse_args()
 

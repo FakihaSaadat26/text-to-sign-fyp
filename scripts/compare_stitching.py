@@ -62,7 +62,12 @@ def main():
             sents.append(r)
 
     real_jerk, real_cv = [], []
-    for e in list(lex.values()):
+    # Reference = the signs these sentences actually use. They are all S1-S52,
+    # whose tracking is noisier than S53-S112, so averaging the whole lexicon
+    # would understate the jerk of the source clips.
+    used = {t.gloss_id for r in sents for t in tr.translate(r["urdu"])[0]}
+    print(f"reference signs: {len(used & set(lex))} of {len(lex)} in the lexicon")
+    for e in [lex[g] for g in sorted(used) if g in lex]:
         c = np.load(e["pose_file"])
         real_jerk.append(PM.jerk(c))
         real_cv.append(PM.bone_length_cv(c))

@@ -20,6 +20,21 @@ means a dropped hand is indistinguishable from a hand genuinely at the origin,
 so this converter derives a confidence channel from all-zero detection instead.
 
     python -m pose.convert_psl_pose --src /path/to/PSL_Pose --out data/pose
+
+Aspect ratio. MediaPipe divides x by image WIDTH and y by image HEIGHT, so
+keypoints from a non-square video are distorted until y is rescaled. The
+extended signs (S53-S112) are 16:9 and need --aspect 16:9; without it bodies
+come out 1.78x too tall. S1-S52 need no correction. z shares x's scale, so it
+is left alone.
+
+Missing bodies. About 4% of S1-S52 frames have no detected body. They are
+filled by interpolation; unfilled, the whole body jumps to the origin and back.
+
+The raw S1-S52 files may not be on every machine, so --merge
+copies already converted sequences that are not in --src:
+
+    python -m pose.convert_psl_pose --src data/raw/PSL_Pose --aspect 16:9 \
+        --merge data/pose --out data/pose_ar
 """
 import argparse
 import json
@@ -54,6 +69,22 @@ def load_sequence(seq_dir):
     if not frames:
         raise ValueError(f"no frames in {seq_dir}")
     return np.stack(frames).astype(np.float32), np.asarray(valid)
+
+
+def parse_aspect(text):
+    """'16:9' or '1.778' -> width / height."""
+    w, _, h = text.partition(":")
+    value = float(w) / float(h) if h else float(w)
+    if not value > 0:
+        raise ValueError(f"aspect must be positive, got {text!r}")
+    return value
+
+
+def correct_aspect(seq, aspect):
+    """Put y in the same units as x (image widths). aspect = width / height."""
+    out = seq.copy()
+    out[..., 1] /= aspect
+    return out
 
 
 def normalise(seq):
@@ -100,6 +131,38 @@ def interpolate_missing(seq, valid):
     return out
 
 
+def body_detected(seq):
+    """(T,) bool. A frame with no detected body has an all-zero body block."""
+    return ~np.all(np.abs(seq[:, :N_BODY, :2]) < 1e-6, axis=(1, 2))
+
+
+def interpolate_frames(seq, ok, joints):
+    """Linearly fill the given joints in the frames where ok is False."""
+    if ok.all() or not ok.any():
+        return seq
+    out, idx, good = seq.copy(), np.arange(len(seq)), np.flatnonzero(ok)
+    for j in joints:
+        for c in range(3):
+            out[:, j, c] = np.interp(idx, good, seq[good, j, c])
+    return out
+
+
+def repair_converted(seq, conf):
+    """Fill missing-body frames in an ALREADY converted sequence.
+
+    There the body sits at the origin and the hands were never centred, since
+    there was no shoulder to centre on. The true offset is lost, so the hands
+    are filled too and marked undetected (conf 0) in those frames.
+    Returns (seq, conf, fraction of frames without a body).
+    """
+    ok = body_detected(seq)
+    if ok.any():
+        seq = interpolate_frames(seq, ok, range(N_JOINTS))
+        conf = conf.copy()
+        conf[~ok] = 0.0
+    return seq, conf, float(1 - ok.mean())
+
+
 def confidence_channel(seq, valid):
     """Replace the z channel copy with an explicit (T, J) confidence mask."""
     conf = np.ones((seq.shape[0], N_JOINTS), dtype=np.float32)
@@ -108,13 +171,16 @@ def confidence_channel(seq, valid):
     return conf
 
 
-def convert_one(src, out, name):
+def convert_one(src, out, name, aspect=1.0):
     """Convert one sequence folder. Returns (name, manifest entry, error)."""
     try:
         raw, valid = load_sequence(os.path.join(src, name))
+        body_ok = body_detected(raw)
         filled = interpolate_missing(raw, valid)
-        norm, scale = normalise(filled)
+        filled = interpolate_frames(filled, body_ok, range(N_BODY))
+        norm, scale = normalise(correct_aspect(filled, aspect))
         conf = confidence_channel(raw, valid)
+        conf[~body_ok, :N_BODY] = 0.0
         np.save(os.path.join(out, name + ".npy"), norm)
         np.save(os.path.join(out, name + ".conf.npy"), conf)
         person, sign, video = name.split("_")
@@ -123,6 +189,8 @@ def convert_one(src, out, name):
             "frames": int(norm.shape[0]),
             "joints": int(norm.shape[1]),
             "shoulder_scale": round(scale, 5),
+            "aspect": round(aspect, 5),
+            "body_missing_frac": round(1 - float(body_ok.mean()), 4),
             "left_hand_missing_frac": round(1 - float(valid[:, 0].mean()), 4),
             "right_hand_missing_frac": round(1 - float(valid[:, 1].mean()), 4),
             "pose_file": os.path.join(out, name + ".npy"),
@@ -143,7 +211,16 @@ def main():
     ap.add_argument("--workers", type=int, default=1,
                     help="parallel processes; parsing ~150k JSON files is "
                          "I/O and parse bound, so this scales well")
+    ap.add_argument("--aspect", type=parse_aspect, default=1.0,
+                    help="width:height of the source video, applied to every "
+                         "sequence in --src (16:9 for S53-S112)")
+    ap.add_argument("--merge", default="",
+                    help="existing pose folder; its sequences that are not in "
+                         "--src are copied to --out, with missing-body "
+                         "frames filled")
     args = ap.parse_args()
+    if args.merge and os.path.abspath(args.merge) == os.path.abspath(args.out):
+        ap.error("--merge and --out must be different folders")
 
     os.makedirs(args.out, exist_ok=True)
     seqs = sorted(d for d in os.listdir(args.src)
@@ -152,7 +229,7 @@ def main():
         seqs = seqs[: args.limit]
 
     manifest, failures = {}, []
-    jobs = [(args.src, args.out, n) for n in seqs]
+    jobs = [(args.src, args.out, n, args.aspect) for n in seqs]
     if args.workers > 1:
         from multiprocessing import Pool
         with Pool(args.workers) as pool:
@@ -165,6 +242,26 @@ def main():
             manifest[name] = entry
         else:
             failures.append({"sequence": name, "error": err})
+
+    if args.merge:
+        with open(os.path.join(args.merge, "manifest.json")) as f:
+            existing = json.load(f)["sequences"]
+        in_src, copied, repaired = set(seqs), 0, 0
+        for name, entry in existing.items():
+            if name in in_src:
+                continue
+            seq = np.load(os.path.join(args.merge, name + ".npy"))
+            conf = np.load(os.path.join(args.merge, name + ".conf.npy"))
+            seq, conf, missing = repair_converted(seq, conf)
+            np.save(os.path.join(args.out, name + ".npy"), seq)
+            np.save(os.path.join(args.out, name + ".conf.npy"), conf)
+            repaired += 0 < missing < 1
+            manifest[name] = {"aspect": 1.0, **entry,
+                              "body_missing_frac": round(missing, 4),
+                              "pose_file": os.path.join(args.out, name + ".npy")}
+            copied += 1
+        print(f"copied {copied} sequences from {args.merge}, "
+              f"{repaired} of them with missing-body frames filled")
 
     with open(os.path.join(args.out, "manifest.json"), "w") as f:
         json.dump({"sequences": manifest, "failures": failures}, f, indent=1)

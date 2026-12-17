@@ -1,0 +1,68 @@
+{
+ "sequences": 2540,
+ "glosses": 112,
+ "train": 2022,
+ "test": 518,
+ "train_signers": [
+  "P1",
+  "P2",
+  "P3",
+  "P4"
+ ],
+ "test_signers": [
+  "P5"
+ ],
+ "clips_per_gloss_train": 18.1
+}
+generator 1.13M  critic 0.60M
+  it     0  W 0.0432  gp 0.1864  adv 0.0287  bone 0.1531  1s  eta --
+  it   250  W 188.8279  gp 3.9808  adv 40.9151  bone 0.1654  314s  eta 245m49s
+  it   500  W 206.4895  gp 6.6924  adv 124.9758  bone 0.0647  634s  eta 243m06s
+  it   750  W 170.9952  gp 7.4188  adv 199.0752  bone 0.0912  957s  eta 239m14s
+  it  1000  W 171.9480  gp 4.8241  adv 135.4337  bone 0.0774  1291s  eta 236m45s
+  it  1250  W 144.5588  gp 4.3844  adv 135.5952  bone 0.0971  1601s  eta 229m29s
+  it  1500  W 115.9224  gp 3.3704  adv 111.3953  bone 0.0879  1934s  eta 225m39s
+  it  1750  W 117.2532  gp 3.8909  adv 117.2100  bone 0.0901  2225s  eta 217m14s
+  it  2000  W 104.0442  gp 3.3868  adv 96.3437  bone 0.1022  2518s  eta 209m48s
+  it  2250  W 107.0251  gp 3.0566  adv 90.2937  bone 0.0998  2810s  eta 202m57s
+  it  2500  W 89.8583  gp 2.8115  adv 88.7799  bone 0.0877  3106s  eta 196m43s
+  it  2750  W 98.9369  gp 2.8283  adv 88.4671  bone 0.0675  3405s  eta 190m54s
+  it  3000  W 89.0680  gp 2.8598  adv 86.0538  bone 0.0791  3711s  eta 185m33s
+  it  3250  W 83.0692  gp 2.8441  adv 101.1942  bone 0.0759  4116s  eta 184m40s
+  it  3500  W 77.5048  gp 2.5244  adv 85.0946  bone 0.0969  4409s  eta 178m26s
+  it  3750  W 83.5334  gp 2.5523  adv 82.5825  bone 0.0821  4746s  eta 174m01s
+  it  4000  W 89.5018  gp 2.4140  adv 83.3838  bone 0.0847  5063s  eta 168m46s
+  it  4250  W 70.7543  gp 2.2223  adv 73.5528  bone 0.0886  5347s  eta 162m31s
+  it  4500  W 88.0976  gp 2.7607  adv 89.9375  bone 0.0858  5648s  eta 156m53s
+  it  4750  W 91.5354  gp 2.7198  adv 71.3401  bone 0.0746  5941s  eta 151m07s
+  it  5000  W 86.2648  gp 2.3666  adv 70.5147  bone 0.0680  6242s  eta 145m38s
+  it  5250  W 70.8979  gp 2.1150  adv 77.1271  bone 0.0595  6540s  eta 140m08s
+  it  5500  W 75.8358  gp 2.4840  adv 83.8838  bone 0.0723  6840s  eta 134m43s
+  it  5750  W 83.8278  gp 2.4115  adv 78.2621  bone 0.1053  7155s  eta 129m37s
+  it  6000  W 72.0147  gp 1.8961  adv 75.1367  bone 0.0934  7463s  eta 124m23s
+  it  6250  W 74.9951  gp 2.5598  adv 85.7771  bone 0.0733  7775s  eta 119m12s
+  it  6500  W 79.6819  gp 2.3006  adv 94.9019  bone 0.0935  8072s  eta 113m49s
+  it  6750  W 69.8206  gp 1.9888  adv 70.2647  bone 0.0878  8373s  eta 108m32s
+  it  7000  W 79.3414  gp 2.0659  adv 73.1577  bone 0.0720  8666s  eta 103m09s
+  it  7250  W 64.0966  gp 1.7427  adv 65.2730  bone 0.0798  8957s  eta 97m48s
+  it  7500  W 75.0902  gp 1.9538  adv 81.8490  bone 0.0898  9247s  eta 92m27s
+  it  7750  W 77.6250  gp 1.9430  adv 70.0861  bone 0.0718  9536s  eta 87m09s
+  it  8000  W 72.4888  gp 2.0837  adv 67.4842  bone 0.0725  9827s  eta 81m53s
+  it  8250  W 60.3948  gp 1.5058  adv 64.7081  bone 0.0657  10118s  eta 76m39s
+  it  8500  W 52.2564  gp 1.5207  adv 48.5354  bone 0.0606  10411s  eta 71m26s
+  it  8750  W 59.6934  gp 1.7328  adv 63.5494  bone 0.0559  10729s  eta 66m25s
+  it  9000  W 53.1519  gp 1.5540  adv 61.0784  bone 0.0629  11016s  eta 61m11s
+  it  9250  W 54.3212  gp 1.4987  adv 65.7163  bone 0.0769  11306s  eta 56m01s
+  it  9500  W 72.1250  gp 1.9037  adv 66.4847  bone 0.0492  11582s  eta 50m47s
+  it  9750  W 58.0513  gp 1.5636  adv 70.5399  bone 0.0617  11880s  eta 45m41s
+  it 10000  W 61.9925  gp 1.6311  adv 57.9148  bone 0.0554  12165s  eta 40m33s
+  it 10250  W 56.1909  gp 1.5053  adv 46.1852  bone 0.0677  12486s  eta 35m31s
+  it 10500  W 46.8632  gp 1.5225  adv 61.8114  bone 0.0766  12779s  eta 30m25s
+  it 10750  W 46.6539  gp 1.3178  adv 66.5313  bone 0.0765  13071s  eta 25m19s
+  it 11000  W 55.9692  gp 1.5670  adv 55.3851  bone 0.0641  13365s  eta 20m15s
+  it 11250  W 54.0384  gp 1.4144  adv 53.4227  bone 0.0713  13659s  eta 15m10s
+  it 11500  W 48.9179  gp 1.3743  adv 64.3278  bone 0.0640  13961s  eta 10m07s
+  it 11750  W 67.9265  gp 1.7805  adv 51.4653  bone 0.0925  14250s  eta 5m03s
+  it 11999  W 54.6054  gp 1.6083  adv 45.8853  bone 0.0513  14561s  eta 0m01s
+
+done in 14561s -> checkpoints/gan_v7_s1.pt

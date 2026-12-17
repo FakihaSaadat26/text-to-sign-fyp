@@ -13,7 +13,9 @@ five takes per signer. Train on P1-P4, test on P5.
 Clip filter. Many signs are one-handed and the non-dominant hand is often out
 of frame, so a clip is kept when its BETTER-tracked hand is detected in at
 least 40% of frames (max_missing=0.60). Requiring both hands would discard
-most one-handed signs.
+most one-handed signs. Clips with no detected body in more than half of their
+frames are dropped as well (max_body_missing); converted data from before
+body_missing_frac existed is not filtered on it.
 
 Hand anchoring. The converter's interpolation freezes an undetected hand at
 its nearest detected pose while the arm keeps moving, so the hand floats off
@@ -66,8 +68,9 @@ def _anchor_hands(seq, pose_file):
 
 
 class MotionData:
-    def __init__(self, pose_dir="data/pose", labels="dataset/sign_labels.csv",
+    def __init__(self, pose_dir="data/pose_ar", labels="dataset/sign_labels.csv",
                  test_signers=("P5",), max_missing=0.60, seq_len=SEQ_LEN,
+                 max_body_missing=0.50,
                  joints=None, anchor_hands=True):
         import csv
         self.seq_len = seq_len
@@ -91,7 +94,8 @@ class MotionData:
         # modelled; otherwise the class exists with no training evidence.
         def keep(n, m):
             lh, rh = m["left_hand_missing_frac"], m["right_hand_missing_frac"]
-            return min(lh, rh) <= max_missing
+            return (min(lh, rh) <= max_missing
+                    and m.get("body_missing_frac", 0.0) <= max_body_missing)
 
         usable = [(n, m) for n, m in man.items()
                   if m["sign_id"] in label_of and keep(n, m)]

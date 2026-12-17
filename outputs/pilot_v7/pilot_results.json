@@ -1,0 +1,36 @@
+{
+ "real_P1-P4": {
+  "bone_cv": 0.2001,
+  "wrist": 0.0422,
+  "jerk_ratio": 1.0,
+  "apd_ratio": 1.0,
+  "acc_P4cond": 0.1996
+ },
+ "b1": {
+  "iters": 3000,
+  "bone_w": 1.0,
+  "bone_cv": 0.3104,
+  "wrist": 0.0518,
+  "jerk_ratio": 0.394,
+  "apd_ratio": 0.493,
+  "acc_P4cond": 0.0785
+ },
+ "b3": {
+  "iters": 3000,
+  "bone_w": 3.0,
+  "bone_cv": 0.2286,
+  "wrist": 0.0429,
+  "jerk_ratio": 0.367,
+  "apd_ratio": 0.532,
+  "acc_P4cond": 0.0628
+ },
+ "b10": {
+  "iters": 3000,
+  "bone_w": 10.0,
+  "bone_cv": 0.1783,
+  "wrist": 0.0564,
+  "jerk_ratio": 0.33,
+  "apd_ratio": 0.537,
+  "acc_P4cond": 0.1009
+ }
+}
